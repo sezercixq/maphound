@@ -21,7 +21,9 @@ import {
 import { diffSnapshots, type SiteSnapshotRecord, type SnapshotDiff } from '@/engine/diff';
 import {
   type ArchitectureGraph,
+  type AttackGraphResult,
   buildArchitectureGraph,
+  buildAttackGraph,
   mergeScriptIntel,
   type ScriptIntel,
 } from '@/engine/intel';
@@ -91,6 +93,8 @@ export interface ViewModel {
   intel: ScriptIntel;
   /** Module dependency graph, SDKs and API data flows. */
   architecture: ArchitectureGraph;
+  /** Correlated multi-step Attack Chains across all analysis layers. */
+  attackGraph: AttackGraphResult;
   /** Parsed Next.js `__NEXT_DATA__` summaries per visited page. */
   pages: PageIntelRecord[];
   /** HTTP header, cookie and Web Storage audits per visited page. */
@@ -129,7 +133,7 @@ export function buildViewModel(
   scripts: readonly ScriptRecord[],
   maps: readonly MapRecord[],
   findings: readonly FindingRecord[] = [],
-  site: Pick<SiteRecord, 'origin' | 'extraOrigins'> | null = null,
+  site: Pick<SiteRecord, 'origin' | 'extraOrigins' | 'safeChecks'> | null = null,
   intelRecords: readonly ScriptIntelRecord[] = [],
   pages: readonly PageIntelRecord[] = [],
   audits: readonly AuditRecord[] = [],
@@ -262,6 +266,16 @@ export function buildViewModel(
     intel.sinks.length + sortedPages.reduce((sum, p) => sum + p.nextData.sensitive.length, 0);
   const osintCount = intel.osint?.length ?? 0;
   const stackHints = extractStackHints({ audits: sortedAudits, intel, architecture });
+  const attackGraph = buildAttackGraph({
+    origin: site?.origin ?? '',
+    findings,
+    sinks: intel.sinks,
+    endpoints: intel.endpoints,
+    audits: sortedAudits,
+    safeChecks: site?.safeChecks,
+    runtimeApi,
+    runtimeWs,
+  });
   return {
     scripts: scriptRows,
     maps: mapRows,
@@ -269,6 +283,7 @@ export function buildViewModel(
     findingCounts: countBySeverity(findings),
     intel,
     architecture,
+    attackGraph,
     pages: sortedPages,
     audits: sortedAudits,
     auditFindings,

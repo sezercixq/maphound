@@ -4,7 +4,7 @@ import type { LocalLlmConfig, LocalLlmResponse } from '@/engine/export';
 import type { NextDataSummary } from '@/engine/intel';
 import type { CustomRuleRecord } from '@/engine/rules';
 import type { RuntimeDomKind, WsDirection } from '@/engine/runtime';
-import type { SafeCheckReport } from '@/engine/verify';
+import type { RepeaterRequest, RepeaterResponse, SafeCheckReport } from '@/engine/verify';
 import type { TriageRecord } from '@/engine/workspace';
 import type { MapAnalysisRequest, MapAnalysisResult } from './analyze';
 import type { Scope, SiteSettings } from './db';
@@ -73,6 +73,8 @@ export interface ProtocolMap {
     config: LocalLlmConfig;
     contextMarkdown: string;
   }) => LocalLlmResponse;
+  /** User-triggered single HTTP request replay scoped strictly to an enabled origin. */
+  'verify:repeater': (data: { request: RepeaterRequest }) => RepeaterResponse;
   /** Collector queries whether opt-in Runtime Guard is enabled for the active page. */
   'runtime:guard-status': (data: { pageUrl: string }) => { enabled: boolean };
   /** Custom Rules Studio CRUD (ReDoS-validated before saving). */

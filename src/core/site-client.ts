@@ -1,5 +1,6 @@
 import type { LocalLlmConfig } from '@/engine/export';
 import type { CustomRuleRecord } from '@/engine/rules';
+import type { RepeaterRequest } from '@/engine/verify';
 import type { TriageRecord } from '@/engine/workspace';
 import type { Scope, SiteSettings } from './db';
 import { sendMessage } from './messaging';
@@ -73,6 +74,10 @@ export function deleteTriageFromUi(id: string) {
 
 export function queryLocalLlmFromUi(config: LocalLlmConfig, contextMarkdown: string) {
   return sendMessage('ai:query-local-llm', { config, contextMarkdown });
+}
+
+export function sendRepeaterFromUi(request: RepeaterRequest) {
+  return sendMessage('verify:repeater', { request });
 }
 
 export type AllowOriginsResult = AddOriginsResult | { ok: false; reason: 'permission-denied' };

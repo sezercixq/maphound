@@ -15,6 +15,10 @@ export {
   draftSinkReport,
 } from './disclosure-draft';
 export {
+  buildStandaloneHtmlReport,
+  type HtmlReportInput,
+} from './html-report';
+export {
   buildNucleiTemplateYaml,
   buildSessionHar,
   type HarEntry,

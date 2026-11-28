@@ -1,6 +1,9 @@
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import { browser } from 'wxt/browser';
+import { getPlaybook, type PlaybookId, SECURITY_PLAYBOOKS } from '@/engine/workspace';
 import { ArchitectureView } from './components/Architecture';
+import { AttackGraphView } from './components/AttackGraphView';
 import { CodeHintsView } from './components/CodeHints';
 import { CodeViewer } from './components/CodeViewer';
 import { CustomRulesView } from './components/CustomRules';
@@ -9,17 +12,28 @@ import { EndpointsView } from './components/Endpoints';
 import { FindingList } from './components/Findings';
 import { MapList, ScriptList } from './components/Lists';
 import { OsintView } from './components/OsintView';
+import { RepeaterView } from './components/RepeaterView';
 import { SecurityAuditView } from './components/SecurityAudit';
 import { SiteCard } from './components/SiteCard';
 import { SourceSearchView } from './components/SourceSearch';
 import { ThirdPartyOrigins } from './components/ThirdParty';
 import { downloadSourcesZip } from './export-client';
 import { type MessageKey, t } from './i18n';
-import { setWorkspaceMode, site, startState, view, workspaceMeta, workspaceMode } from './state';
+import {
+  activePlaybook,
+  setPlaybook,
+  setWorkspaceMode,
+  site,
+  startState,
+  view,
+  workspaceMeta,
+  workspaceMode,
+} from './state';
 import type { Stats } from './view-model';
 
 type TabId =
   | 'overview'
+  | 'attack-graph'
   | 'endpoints'
   | 'hints'
   | 'architecture'
@@ -28,6 +42,13 @@ type TabId =
   | 'diff'
   | 'rules'
   | 'search';
+
+const PLAYBOOK_LABELS: Record<PlaybookId, MessageKey> = {
+  all: 'playbookAll',
+  'bug-bounty': 'playbookBugBounty',
+  'ctf-lab': 'playbookCtfLab',
+  enterprise: 'playbookEnterprise',
+};
 
 function Logo() {
   return (
@@ -158,24 +179,29 @@ function ExportBar({
 function TabBar({
   active,
   onSelect,
+  chainCount,
   endpointCount,
   hintCount,
   osintCount,
   auditCount,
   diffCount,
   rulesCount,
+  recommendedTabs,
 }: {
   active: TabId;
   onSelect: (tab: TabId) => void;
+  chainCount: number;
   endpointCount: number;
   hintCount: number;
   osintCount: number;
   auditCount: number;
   diffCount: number;
   rulesCount: number;
+  recommendedTabs: readonly string[];
 }) {
   const tabs: { id: TabId; label: MessageKey; count?: number; isDiff?: boolean }[] = [
     { id: 'overview', label: 'tabOverview' },
+    { id: 'attack-graph', label: 'tabAttackGraph', count: chainCount },
     { id: 'endpoints', label: 'tabEndpoints', count: endpointCount },
     { id: 'hints', label: 'tabHints', count: hintCount },
     { id: 'architecture', label: 'tabArchitecture' },
@@ -193,6 +219,7 @@ function TabBar({
     >
       {tabs.map((tab) => {
         const selected = active === tab.id;
+        const dimmed = recommendedTabs.length > 0 && !recommendedTabs.includes(tab.id);
         return (
           <button
             key={tab.id}
@@ -204,7 +231,9 @@ function TabBar({
             class={`flex flex-1 basis-[calc(25%-4px)] items-center justify-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors ${
               selected
                 ? 'bg-emerald-500/15 text-emerald-300'
-                : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
+                : dimmed
+                  ? 'text-zinc-600 hover:bg-white/[0.04] hover:text-zinc-300'
+                  : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
             }`}
           >
             <span class="truncate">{t(tab.label)}</span>
@@ -238,10 +267,25 @@ export function App() {
     <div class="flex min-h-screen flex-col gap-4 px-3 pt-3">
       <header class="flex items-center gap-2.5">
         <Logo />
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           <h1 class="text-[15px] leading-5 font-semibold tracking-tight text-zinc-100">MapHound</h1>
           <p class="text-[11px] text-zinc-500">{t('tagline')}</p>
         </div>
+        {enabled && (
+          <button
+            type="button"
+            data-testid="open-workbench"
+            onClick={() => {
+              const url = browser.runtime.getURL(
+                `/workbench.html?origin=${encodeURIComponent(enabled.origin)}`,
+              );
+              void browser.tabs.create({ url });
+            }}
+            class="shrink-0 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10.5px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+          >
+            {t('openWorkbenchBtn')}
+          </button>
+        )}
       </header>
       <SiteCard />
       {enabled && (
@@ -279,19 +323,54 @@ export function App() {
               )}
             </button>
           </div>
+          <div
+            data-testid="playbook-bar"
+            class="flex flex-wrap gap-1 rounded-lg border border-white/[0.06] bg-white/[0.02] p-1 text-[10px]"
+          >
+            {SECURITY_PLAYBOOKS.map((pb) => (
+              <button
+                key={pb.id}
+                type="button"
+                data-testid={`playbook-${pb.id}`}
+                onClick={() => {
+                  setPlaybook(pb.id);
+                  activeTab.value = pb.defaultTab as TabId;
+                }}
+                class={`flex-1 rounded px-1.5 py-0.5 font-medium transition-colors ${
+                  activePlaybook.value === pb.id
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
+                }`}
+              >
+                {t(PLAYBOOK_LABELS[pb.id])}
+              </button>
+            ))}
+          </div>
           <StatsRow stats={model.stats} />
           <TabBar
             active={activeTab.value}
             onSelect={(tab) => {
               activeTab.value = tab;
             }}
+            chainCount={model.attackGraph.chains.length}
             endpointCount={model.endpointCount}
             hintCount={model.hintCount}
             osintCount={model.osintCount}
             auditCount={model.auditCount}
             diffCount={model.diff?.hasChanges ? model.diff.totalChanges : 0}
             rulesCount={model.customRules.filter((r) => r.enabled).length}
+            recommendedTabs={getPlaybook(activePlaybook.value).recommendedTabs}
           />
+          {activeTab.value === 'attack-graph' && (
+            <div class="space-y-4">
+              <AttackGraphView graph={model.attackGraph} origin={enabled.origin} />
+              <RepeaterView
+                origin={enabled.origin}
+                endpoints={model.intel.endpoints}
+                runtimeApi={model.runtimeApi}
+              />
+            </div>
+          )}
           {activeTab.value === 'overview' && (
             <>
               <FindingList

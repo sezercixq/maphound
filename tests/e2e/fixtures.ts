@@ -388,6 +388,13 @@ export function startServer(): Promise<TestServer> {
       }
       case '/api/v1/live-orders':
         return send('application/json', JSON.stringify({ status: 'created', receiptId: 'r-7' }));
+      case '/api/v1/profile': {
+        const id = new URL(req.url ?? '/', 'http://127.0.0.1').searchParams.get('id') ?? '1';
+        return send(
+          'application/json',
+          JSON.stringify({ id, role: id === '2' ? 'admin' : 'user' }),
+        );
+      }
       case '/graphql':
         return send(
           'application/json',

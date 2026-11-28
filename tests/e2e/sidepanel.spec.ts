@@ -100,6 +100,7 @@ test('side panel enables a site, lists results live and exports a safe ZIP', asy
       'ENDPOINTS.md',
       'FINDINGS.md',
       'OSINT.md',
+      'REPORT.html',
       'findings.json',
       'manifest.json',
       'nuclei-template.yaml',

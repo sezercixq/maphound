@@ -20,6 +20,16 @@ export {
   SDK_CATALOG,
   type SdkUsageSummary,
 } from './architecture';
+export {
+  type AttackChain,
+  type AttackEdge,
+  type AttackGraphInput,
+  type AttackGraphResult,
+  type AttackNode,
+  type AttackNodeKind,
+  buildAttackGraph,
+  generateChainReportMarkdown,
+} from './attack-graph';
 export { extractAuthzSurface, MAX_AUTHZ_HITS_PER_FILE } from './authz-surface';
 export {
   classifyPath,

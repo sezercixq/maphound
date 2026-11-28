@@ -129,6 +129,7 @@ describe('exportSourceZip', () => {
         'ENDPOINTS.md',
         'FINDINGS.md',
         'OSINT.md',
+        'REPORT.html',
         'findings.json',
         'manifest.json',
         'nuclei-template.yaml',
@@ -161,7 +162,7 @@ describe('exportSourceZip', () => {
     const { files } = await build();
     for (const name of Object.keys(files)) {
       expect(name).toMatch(
-        /^(manifest\.json|ARCHITECTURE\.md|AUDIT\.md|CONTEXT_BUNDLE\.md|DIFF\.md|ENDPOINTS\.md|FINDINGS\.md|OSINT\.md|TRIAGE_REPORT\.md|findings\.json|nuclei-template\.yaml|openapi\.json|results\.sarif|session\.har|source\/[^/]+\/[^/]+\/(src|_vendor)\/.+)$/,
+        /^(manifest\.json|ARCHITECTURE\.md|AUDIT\.md|CONTEXT_BUNDLE\.md|DIFF\.md|ENDPOINTS\.md|FINDINGS\.md|OSINT\.md|REPORT\.html|TRIAGE_REPORT\.md|findings\.json|nuclei-template\.yaml|openapi\.json|results\.sarif|session\.har|source\/[^/]+\/[^/]+\/(src|_vendor)\/.+)$/,
       );
       expect(name.split('/')).not.toContain('..');
       expect(name).not.toMatch(/[\\:\u0000]|^\//);

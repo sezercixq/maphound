@@ -19,11 +19,17 @@ import { diffMarkdown, diffSnapshots, type SiteSnapshotRecord } from '@/engine/d
 import {
   buildAiContextBundle,
   buildNucleiTemplateYaml,
+  buildStandaloneHtmlReport,
   openApiJson,
   sarifJson,
   sessionHarJson,
 } from '@/engine/export';
-import { architectureMarkdown, buildArchitectureGraph, osintMarkdown } from '@/engine/intel';
+import {
+  architectureMarkdown,
+  buildArchitectureGraph,
+  buildAttackGraph,
+  osintMarkdown,
+} from '@/engine/intel';
 import type { ObservedApiEvent, RuntimeDomEvent } from '@/engine/runtime';
 import { parseSourceMap, rebuildSourceTree } from '@/engine/sourcemap';
 import { PathAllocator, sanitizeSegment } from '@/engine/sourcemap/sanitize-path';
@@ -377,6 +383,29 @@ export async function exportSourceZip(
         observedApi: source.runtimeApi,
         version: toolVersion,
         exportedAt: now.toISOString(),
+      }),
+    ),
+  );
+  const attackGraph = buildAttackGraph({
+    origin: source.site.origin,
+    findings: source.findings ?? [],
+    sinks: mergedIntel.sinks,
+    endpoints: mergedIntel.endpoints,
+    audits: source.audits ?? [],
+    runtimeApi: source.runtimeApi,
+  });
+  add(
+    'REPORT.html',
+    encoder.encode(
+      buildStandaloneHtmlReport({
+        origin: source.site.origin,
+        generator: options.generator,
+        exportedAt: now.toISOString(),
+        findings: source.findings ?? [],
+        sinks: mergedIntel.sinks,
+        endpoints: mergedIntel.endpoints,
+        audits: source.audits ?? [],
+        attackGraph,
       }),
     ),
   );

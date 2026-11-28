@@ -131,6 +131,7 @@ describe('findings report', () => {
       'ENDPOINTS.md',
       'FINDINGS.md',
       'OSINT.md',
+      'REPORT.html',
       'findings.json',
       'manifest.json',
       'nuclei-template.yaml',

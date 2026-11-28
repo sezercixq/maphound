@@ -20,6 +20,7 @@ import type { ObservedApiEvent, ObservedWsEvent, RuntimeDomEvent } from '@/engin
 import type { FileLoadTarget } from '@/engine/search/source-search';
 import {
   mergeWorkspaceState,
+  type PlaybookId,
   registrableDomainFor,
   sitesInWorkspace,
   type TriageRecord,
@@ -60,6 +61,7 @@ const runtimeWs = signal<ObservedWsEvent[]>([]);
 const customRules = signal<CustomRuleRecord[]>([]);
 const triage = signal<TriageRecord[]>([]);
 export const workspaceMode = signal<'page' | 'workspace'>('page');
+export const activePlaybook = signal<PlaybookId>('all');
 export const workspaceMeta = signal<{ domain: string; pageCount: number; originCount: number }>({
   domain: '',
   pageCount: 0,
@@ -67,6 +69,10 @@ export const workspaceMeta = signal<{ domain: string; pageCount: number; originC
 });
 export const viewerTarget = signal<ViewerTarget | null>(null);
 export const loaded = signal(false);
+
+export function setPlaybook(playbook: PlaybookId): void {
+  activePlaybook.value = playbook;
+}
 
 export function setWorkspaceMode(mode: 'page' | 'workspace'): void {
   if (workspaceMode.value === mode) return;

@@ -43,7 +43,7 @@ import {
   mergeObservedWsEvent,
   mergeRuntimeDomEvent,
 } from '@/engine/runtime';
-import { runSafeVerificationChecks } from '@/engine/verify';
+import { runSafeVerificationChecks, sendRepeaterRequest } from '@/engine/verify';
 
 /** Background to offscreen to worker round trip. */
 export async function pingPipeline(text: string): Promise<PingResult> {
@@ -465,6 +465,24 @@ export default defineBackground(() => {
 
   onMessage('ai:query-local-llm', async ({ data }) => {
     return queryLocalLlm(data.config, data.contextMarkdown);
+  });
+
+  onMessage('verify:repeater', async ({ data }) => {
+    const db = await getDb();
+    const active = await db.get('sites', data.request.allowedOrigin);
+    if (!active) {
+      return {
+        ok: false,
+        status: 0,
+        statusText: 'Blocked',
+        durationMs: 0,
+        headers: {},
+        body: '',
+        truncated: false,
+        error: 'Site is not enabled.',
+      };
+    }
+    return sendRepeaterRequest(data.request);
   });
 
   onMessage('rules:save', async ({ data }) => {

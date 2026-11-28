@@ -3,6 +3,32 @@
 All notable changes to MapHound. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-11-28
+
+### Added
+
+- **Attack Graph & Vulnerability Correlation Engine (`src/engine/intel/attack-graph.ts`, `AttackGraphView.tsx`).**
+  Correlates findings across source maps, taint flows, OAuth/OIDC, CORS/CSP/Cookie audits,
+  `postMessage`, supply-chain, WebSocket, and Service Worker layers into visual multi-step Attack
+  Chains (Account Takeover, Cross-Origin Data Exfiltration, DOM XSS to Session/Privilege Impact,
+  Credential Abuse, Supply-Chain, and Real-Time/Worker chains) with composite risk scores (`0.0–10.0`)
+  and 1-click HackerOne/Bugcrowd Chain Assessment reports.
+- **Controlled In-Browser Mini Request Repeater & Response Diff (`src/engine/verify/repeater.ts`, `RepeaterView.tsx`).**
+  User-triggered sandbox replay strictly restricted to the enabled site's origin, supporting custom
+  HTTP methods, headers, JSON/text bodies, optional cookies, and side-by-side status, header, JSON-key,
+  and line-level response diffs.
+- **Modular Security Playbooks & Full-Page Security Workbench (`src/engine/workspace/playbooks.ts`, `workbench.html`).**
+  Added **Bug Bounty Recon**, **CTF / Lab Solver**, and **Enterprise & Compliance** playbook presets
+  plus a wide multi-column **Full-Page Security Workbench** (`workbench.html`) combining Attack Graph,
+  Mini Repeater, Multi-Page Target Workspace, Findings/Triage, Code Viewer, and Security Audit.
+- **Zero-Dependency Interactive `REPORT.html` (`src/engine/export/html-report.ts`).**
+  Self-contained, searchable, filterable HTML report with visual Attack Graph chains and masked
+  findings included in every ZIP export and downloadable directly from the Workbench.
+- **Refreshed `v1.0.0` Showcase Visuals & Documentation (`scripts/generate-preview.ts`, `README.md`).**
+  Regenerated `maphound-preview.png`, `maphound-intel-preview.png`, and
+  `maphound-workbench-preview.png` (1280×800) from live Chromium renders and overhauled `README.md`
+  for the `v1.0.0` flagship release.
+
 ## [0.9.0] - 2026-11-28
 
 ### Added

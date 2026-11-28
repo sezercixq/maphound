@@ -955,5 +955,65 @@
   },
   "localLlmRunning": {
     "message": "Querying local model…"
+  },
+  "tabAttackGraph": {
+    "message": "Chains"
+  },
+  "openWorkbenchBtn": {
+    "message": "Workbench"
+  },
+  "exportHtmlReportBtn": {
+    "message": "Export REPORT.html"
+  },
+  "playbookAll": {
+    "message": "All"
+  },
+  "playbookBugBounty": {
+    "message": "Bug Bounty"
+  },
+  "playbookCtfLab": {
+    "message": "CTF / Lab"
+  },
+  "playbookEnterprise": {
+    "message": "Enterprise"
+  },
+  "attackGraphTitle": {
+    "message": "Correlated Attack Chains"
+  },
+  "attackGraphChainsCount": {
+    "message": "$1 chains"
+  },
+  "attackGraphEmpty": {
+    "message": "No multi-step attack chains correlated yet on this origin."
+  },
+  "attackGraphCopyReport": {
+    "message": "Copy Chain Report"
+  },
+  "attackGraphRemediation": {
+    "message": "Break the Chain (Remediation)"
+  },
+  "repeaterTitle": {
+    "message": "Mini Request Repeater & Diff"
+  },
+  "repeaterHint": {
+    "message": "User-triggered sandbox replay strictly scoped to this enabled origin."
+  },
+  "repeaterSelectPreset": {
+    "message": "Load observed endpoint…"
+  },
+  "repeaterIncludeCookies": {
+    "message": "Include cookies"
+  },
+  "repeaterSendBaseline": {
+    "message": "Send Baseline"
+  },
+  "repeaterSendModified": {
+    "message": "Send Modified"
+  },
+  "repeaterDiffTitle": {
+    "message": "Response Diff"
+  },
+  "repeaterNoDiff": {
+    "message": "Responses are identical."
   }
 }

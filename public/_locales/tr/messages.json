@@ -955,5 +955,65 @@
   },
   "localLlmRunning": {
     "message": "Yerel model sorgulanıyor…"
+  },
+  "tabAttackGraph": {
+    "message": "Zincirler"
+  },
+  "openWorkbenchBtn": {
+    "message": "Workbench"
+  },
+  "exportHtmlReportBtn": {
+    "message": "REPORT.html İndir"
+  },
+  "playbookAll": {
+    "message": "Tümü"
+  },
+  "playbookBugBounty": {
+    "message": "Bug Bounty"
+  },
+  "playbookCtfLab": {
+    "message": "CTF / Lab"
+  },
+  "playbookEnterprise": {
+    "message": "Kurumsal"
+  },
+  "attackGraphTitle": {
+    "message": "Korele Saldırı Zincirleri"
+  },
+  "attackGraphChainsCount": {
+    "message": "$1 zincir"
+  },
+  "attackGraphEmpty": {
+    "message": "Bu origin üzerinde henüz çok adımlı saldırı zinciri korele edilmedi."
+  },
+  "attackGraphCopyReport": {
+    "message": "Zincir Raporu Kopyala"
+  },
+  "attackGraphRemediation": {
+    "message": "Zinciri Kır (İyileştirme)"
+  },
+  "repeaterTitle": {
+    "message": "Mini İstek Tekrarlayıcı & Fark"
+  },
+  "repeaterHint": {
+    "message": "Yalnızca etkinleştirilmiş bu origin kapsamında kullanıcı tetiklemeli tekrar testi."
+  },
+  "repeaterSelectPreset": {
+    "message": "Gözlemlenen uç nokta seç…"
+  },
+  "repeaterIncludeCookies": {
+    "message": "Çerezleri dahil et"
+  },
+  "repeaterSendBaseline": {
+    "message": "Orijinal Gönder"
+  },
+  "repeaterSendModified": {
+    "message": "Değiştirilmiş Gönder"
+  },
+  "repeaterDiffTitle": {
+    "message": "Yanıt Farkı"
+  },
+  "repeaterNoDiff": {
+    "message": "Yanıtlar birebir aynı."
   }
 }

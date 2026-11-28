@@ -734,6 +734,67 @@ function buildSeedData() {
         ],
       },
     ],
+    runtimeApi: [
+      {
+        id: `${ORIGIN}|POST|/api/v1/internal/admin-export|`,
+        origin: ORIGIN,
+        method: 'POST',
+        path: '/api/v1/internal/admin-export',
+        status: 200,
+        authHeaders: ['Authorization', 'X-CSRF-Token'],
+        requestKeys: ['orgId', 'format'],
+        responseKeys: ['downloadUrl', 'expiresAt'],
+        count: 3,
+        lastSeen: now,
+      },
+      {
+        id: `${ORIGIN}|POST|/graphql|GetOrderAudit`,
+        origin: ORIGIN,
+        method: 'POST',
+        path: '/graphql',
+        status: 200,
+        authHeaders: ['Authorization'],
+        requestKeys: ['operationName', 'variables'],
+        responseKeys: ['data'],
+        graphql: {
+          operationName: 'GetOrderAudit',
+          operationType: 'query',
+          variables: ['orderId'],
+        },
+        count: 5,
+        lastSeen: now - 5_000,
+      },
+    ],
+    runtimeWs: [
+      {
+        id: `${ORIGIN}|wss://shop.example.com/socket.io/|socket.io|deleteUser`,
+        origin: ORIGIN,
+        url: 'wss://shop.example.com/socket.io/',
+        subprotocols: ['socket.io'],
+        protocol: 'socket.io',
+        direction: 'send',
+        action: 'deleteUser',
+        channels: ['/admin', 'roomId:ops-1'],
+        unauthenticatedRisk: true,
+        count: 2,
+        lastSeen: now,
+      },
+    ],
+    triage: [
+      {
+        id: `secret:github-pat|${'11'.repeat(32)}`,
+        origin: ORIGIN,
+        domain: 'example.com',
+        kind: 'secret',
+        title: 'GitHub personal access token (classic)',
+        severity: 'critical',
+        status: 'confirmed',
+        note: 'Verified active token in production source map.',
+        asset: 'src/app.js.ts:2',
+        evidence: 'ghp_…AF1p',
+        updatedAt: now,
+      },
+    ],
   };
 }
 
@@ -1035,38 +1096,38 @@ function buildHeroHtml(panelDataUri: string): string {
       <div class="brand">
         <div class="brand-logo">${logoSvg}</div>
         <span class="brand-name">MapHound</span>
-        <span class="version-pill">v0.4.0</span>
+        <span class="version-pill">v1.0.0</span>
       </div>
       <h1 class="headline">
         Exposed source maps,<br/>
-        <span class="accent">rebuilt and audited</span><br/>
+        <span class="accent">rebuilt, chained &amp; audited</span><br/>
         right in your browser.
       </h1>
       <p class="subtitle">
-        Recovers the original source tree behind a site's JavaScript and audits secrets, endpoints, passive OSINT, and headers. Nothing leaves your machine.
+        Local-first browser security workbench: source map recovery, Attack Graph correlation, taint flows, Mini Repeater, OpenAPI, SARIF &amp; HAR. Nothing leaves your machine.
       </p>
       <ul class="bullets">
         <li>
           <span class="check">✓</span>
-          <span><strong>Source map reconstruction</strong> with Zip-Slip-safe export &amp; SARIF v2.1.0</span>
+          <span><strong>Attack Graph &amp; Taint Flows</strong> correlating OAuth, CORS, XSS &amp; secrets</span>
         </li>
         <li>
           <span class="check">✓</span>
-          <span><strong>55 ReDoS-proven detectors</strong>, offline CRC32 &amp; JWT checks</span>
+          <span><strong>55 ReDoS-proven detectors</strong>, Custom Rules Studio &amp; WASM/SW audit</span>
         </li>
         <li>
           <span class="check">✓</span>
-          <span><strong>Endpoint, sink, OSINT &amp; security audit</strong> in a linear-time analyzer</span>
+          <span><strong>Mini Repeater &amp; Full-Page Workbench</strong> with live API/WS observer</span>
         </li>
         <li>
           <span class="check">✓</span>
-          <span><strong>Zero static host permissions</strong>, single &amp; bulk CDN origin control</span>
+          <span><strong>REPORT.html, OpenAPI, SARIF, Nuclei &amp; HAR</strong> — zero host permissions</span>
         </li>
       </ul>
       <div class="badges">
-        <span class="pill">Manifest V3</span>
+        <span class="pill">v1.0.0 Stable</span>
         <span class="pill">100% local</span>
-        <span class="pill">SARIF v2.1.0</span>
+        <span class="pill">SARIF · HAR · OpenAPI</span>
         <span class="pill">MIT</span>
       </div>
     </div>
@@ -1089,13 +1150,13 @@ function buildHeroHtml(panelDataUri: string): string {
             <div class="tree-row" style="padding-left:50px">config.ts</div>
             <div class="tree-row" style="padding-left:40px">▸ _vendor</div>
             <div class="tree-sep"></div>
+            <div class="tree-row report-hi">REPORT.html</div>
             <div class="tree-row report">FINDINGS.md</div>
-            <div class="tree-row report">ENDPOINTS.md</div>
-            <div class="tree-row report-hi">OSINT.md</div>
-            <div class="tree-row report">AUDIT.md</div>
-            <div class="tree-row report">ARCHITECTURE.md</div>
-            <div class="tree-row report">DIFF.md</div>
+            <div class="tree-row report">TRIAGE_REPORT.md</div>
+            <div class="tree-row report">openapi.json</div>
             <div class="tree-row report-hi">results.sarif</div>
+            <div class="tree-row report">nuclei-template.yaml</div>
+            <div class="tree-row report-hi">session.har</div>
           </div>
           <div class="code">
             <div class="code-line"><span class="ln">1</span><span><span class="kw">export const</span> name = <span class="str">'app.js'</span>;</span></div>
@@ -1267,39 +1328,92 @@ function buildIntelShowcaseHtml(endpointsUri: string, osintUri: string, auditUri
       <div class="header-left">
         <div class="header-logo">${logoSvg}</div>
         <div>
-          <h1 class="title">Attack Surface, <span>Passive OSINT</span> &amp; Security Audit</h1>
-          <p class="sub">Real-time Side Panel views captured on https://shop.example.com — 100% offline analysis, zero background API requests</p>
+          <h1 class="title">Attack Graph, <span>Mini Repeater</span> &amp; Deep Security Audit</h1>
+          <p class="sub">Real-time Side Panel views captured on https://shop.example.com — 100% local analysis, zero cloud telemetry</p>
         </div>
       </div>
       <div class="header-pills">
-        <span class="pill green">v0.4.0 Live UI</span>
-        <span class="pill">OSINT.md · AUDIT.md · ENDPOINTS.md</span>
+        <span class="pill green">v1.0.0 Live UI</span>
+        <span class="pill">Chains · Repeater · OpenAPI · HAR · AI Context</span>
       </div>
     </div>
     <div class="grid">
       <div class="col">
         <div class="col-head">
-          <span class="col-title">Endpoints &amp; Frontend Routes</span>
-          <span class="col-tag">ENDPOINTS.md</span>
+          <span class="col-title">Attack Graph &amp; Mini Repeater</span>
+          <span class="col-tag">REPORT.html</span>
         </div>
-        <div class="shot"><img src="${endpointsUri}" alt="Endpoints tab" /></div>
+        <div class="shot"><img src="${endpointsUri}" alt="Attack Graph tab" /></div>
       </div>
       <div class="col">
         <div class="col-head">
-          <span class="col-title">Passive OSINT &amp; 1-Click Launcher</span>
-          <span class="col-tag sky">OSINT.md</span>
+          <span class="col-title">Live API, OpenAPI &amp; Endpoints</span>
+          <span class="col-tag sky">openapi.json</span>
         </div>
-        <div class="shot"><img src="${osintUri}" alt="OSINT tab" /></div>
+        <div class="shot"><img src="${osintUri}" alt="Endpoints tab" /></div>
       </div>
       <div class="col">
         <div class="col-head">
-          <span class="col-title">HTTP Headers, Cookies &amp; Storage</span>
+          <span class="col-title">Security Audit, AI Bridge &amp; HAR</span>
           <span class="col-tag amber">AUDIT.md</span>
         </div>
         <div class="shot"><img src="${auditUri}" alt="Security Audit tab" /></div>
       </div>
     </div>
   </div>
+</body>
+</html>`;
+}
+
+function buildWorkbenchShowcaseHtml(workbenchUri: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1280px;
+    height: 800px;
+    overflow: hidden;
+    background: #080a0e;
+    color: #f4f4f5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    padding: 26px 34px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .head { display: flex; align-items: center; justify-content: space-between; }
+  .head-left { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 32px; height: 32px; }
+  .title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .title span { color: #34d399; }
+  .sub { font-size: 12px; color: #a1a1aa; margin-top: 2px; }
+  .pill { font-size: 11px; padding: 4px 10px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); font-weight: 600; }
+  .frame {
+    flex: 1;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    background: #0b0d11;
+  }
+  .frame img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="head-left">
+      <div class="logo">${logoSvg}</div>
+      <div>
+        <h1 class="title">Full-Page <span>Security Workbench</span> &amp; Interactive REPORT.html</h1>
+        <p class="sub">Attack Graph correlation, Sandbox Request Repeater, Multi-Page Target Workspace, Security Playbooks &amp; Bug Bounty Triage</p>
+      </div>
+    </div>
+    <span class="pill">v1.0.0 Command Center</span>
+  </div>
+  <div class="frame"><img src="${workbenchUri}" alt="MapHound Full-Page Security Workbench" /></div>
 </body>
 </html>`;
 }
@@ -1337,7 +1451,7 @@ async function main() {
           req.onsuccess = () => res(req.result);
           req.onerror = () => rej(req.error);
         });
-        const ready = db.version >= 4 && db.objectStoreNames.contains('snapshots');
+        const ready = db.version >= 7 && db.objectStoreNames.contains('runtimeWs');
         db.close();
         return ready;
       } catch {
@@ -1348,7 +1462,7 @@ async function main() {
     const seed = buildSeedData();
     await panel.evaluate(async (data) => {
       const db = await new Promise<IDBDatabase>((resolveDb, rejectDb) => {
-        const req = indexedDB.open('maphound', 4);
+        const req = indexedDB.open('maphound');
         req.onsuccess = () => resolveDb(req.result);
         req.onerror = () => rejectDb(req.error);
       });
@@ -1361,6 +1475,9 @@ async function main() {
         'intel',
         'audits',
         'snapshots',
+        'runtimeApi',
+        'runtimeWs',
+        'triage',
       ] as const;
       const tx = db.transaction([...stores], 'readwrite');
       for (const storeName of stores) {
@@ -1412,11 +1529,21 @@ async function main() {
       return panel.screenshot({ type: 'png' });
     };
 
+    const chainsPng = await captureTab('tab-attack-graph');
     const endpointsPng = await captureTab('tab-endpoints');
-    const osintPng = await captureTab('tab-osint');
     const auditPng = await captureTab('tab-audit');
 
-    // Compose the two 1280x800 showcase PNGs using a clean page
+    // Capture the live Full-Page Security Workbench
+    const wb = await context.newPage();
+    await wb.setViewportSize({ width: 1280, height: 800 });
+    await wb.goto(
+      `chrome-extension://${extensionId}/workbench.html?origin=${encodeURIComponent(ORIGIN)}`,
+    );
+    await wb.getByTestId('attack-graph-view').waitFor({ state: 'visible', timeout: 15_000 });
+    await wb.waitForTimeout(300);
+    const workbenchPng = await wb.screenshot({ type: 'png' });
+
+    // Compose the three 1280x800 showcase PNGs using a clean page
     const canvas = await context.newPage();
     await canvas.setViewportSize({ width: 1280, height: 800 });
 
@@ -1426,12 +1553,19 @@ async function main() {
     console.log(`Generated ${heroOut}`);
 
     await canvas.setContent(
-      buildIntelShowcaseHtml(toDataUri(endpointsPng), toDataUri(osintPng), toDataUri(auditPng)),
+      buildIntelShowcaseHtml(toDataUri(chainsPng), toDataUri(endpointsPng), toDataUri(auditPng)),
       { waitUntil: 'load' },
     );
     const intelOut = join(ASSETS_DIR, 'maphound-intel-preview.png');
     writeFileSync(intelOut, await canvas.screenshot({ type: 'png' }));
     console.log(`Generated ${intelOut}`);
+
+    await canvas.setContent(buildWorkbenchShowcaseHtml(toDataUri(workbenchPng)), {
+      waitUntil: 'load',
+    });
+    const wbOut = join(ASSETS_DIR, 'maphound-workbench-preview.png');
+    writeFileSync(wbOut, await canvas.screenshot({ type: 'png' }));
+    console.log(`Generated ${wbOut}`);
   } finally {
     await context.close();
     rmSync(userDataDir, { recursive: true, force: true });
