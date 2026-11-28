@@ -1063,5 +1063,23 @@
   },
   "highConfidenceFilter": {
     "message": "Yalnızca Yüksek Güvenilirlikli"
+  },
+  "repeaterCatWordlist": {
+    "message": "Hedef Wordlist Önerileri"
+  },
+  "topologyTitle": {
+    "message": "Saldırı Yüzeyi & Mimari Topoloji Haritası"
+  },
+  "topologySubtitle": {
+    "message": "Sürükleyerek kaydırın, yakınlaştırın ve kodu veya Mini Repeater'ı açmak için herhangi bir düğüme tıklayın."
+  },
+  "topologyDownloadSvg": {
+    "message": "TOPOLOGY.svg İndir"
+  },
+  "topologySelectHint": {
+    "message": "Ayrıntıları görmek veya Kod Önizleyici / Mini Repeater'a atlamak için haritadan bir düğüm seçin."
+  },
+  "exportWordlistBtn": {
+    "message": "TARGET_WORDLIST.txt"
   }
 }

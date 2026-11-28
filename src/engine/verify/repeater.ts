@@ -215,7 +215,7 @@ export function diffRepeaterResponses(
   };
 }
 
-export type RepeaterSuggestionCategory = 'extracted' | 'parameterized' | 'preset';
+export type RepeaterSuggestionCategory = 'extracted' | 'parameterized' | 'wordlist' | 'preset';
 
 export interface RepeaterSuggestion {
   id: string;
@@ -251,6 +251,7 @@ export function buildRepeaterSuggestions(input: {
   runtimeApi?: readonly ObservedApiEvent[];
   discovery?: DiscoveryFilesRecord;
   injectionCandidates?: readonly InjectionParamCandidate[];
+  wordlistPaths?: readonly string[];
 }): RepeaterSuggestion[] {
   const items: RepeaterSuggestion[] = [];
   const seen = new Set<string>();
@@ -305,6 +306,18 @@ export function buildRepeaterSuggestions(input: {
       sourceBadge: cand.kind.toUpperCase(),
       method: cand.method,
       path: cand.canaryPath,
+    });
+  }
+
+  for (const wp of (input.wordlistPaths ?? []).slice(0, 20)) {
+    if (seen.has(`ext|GET|${wp}`)) continue;
+    items.push({
+      id: `wl|${wp}`,
+      category: 'wordlist',
+      label: wp,
+      sourceBadge: 'WORDLIST',
+      method: 'GET',
+      path: wp,
     });
   }
 

@@ -32,6 +32,12 @@ export {
 } from './attack-graph';
 export { extractAuthzSurface, MAX_AUTHZ_HITS_PER_FILE } from './authz-surface';
 export {
+  type DeobfuscationResult,
+  decodeEscapes,
+  deobfuscateSource,
+  MAX_DEOBFUSCATE_CHARS,
+} from './deobfuscate';
+export {
   classifyPath,
   extractComments,
   extractEndpoints,

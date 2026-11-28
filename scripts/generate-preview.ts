@@ -1096,7 +1096,7 @@ function buildHeroHtml(panelDataUri: string): string {
       <div class="brand">
         <div class="brand-logo">${logoSvg}</div>
         <span class="brand-name">MapHound</span>
-        <span class="version-pill">v1.0.0</span>
+        <span class="version-pill">v1.2.0</span>
       </div>
       <h1 class="headline">
         Exposed source maps,<br/>
@@ -1125,7 +1125,7 @@ function buildHeroHtml(panelDataUri: string): string {
         </li>
       </ul>
       <div class="badges">
-        <span class="pill">v1.0.0 Stable</span>
+        <span class="pill">v1.2.0 Stable</span>
         <span class="pill">100% local</span>
         <span class="pill">SARIF · HAR · OpenAPI</span>
         <span class="pill">MIT</span>
@@ -1333,7 +1333,7 @@ function buildIntelShowcaseHtml(endpointsUri: string, osintUri: string, auditUri
         </div>
       </div>
       <div class="header-pills">
-        <span class="pill green">v1.0.0 Live UI</span>
+        <span class="pill green">v1.2.0 Live UI</span>
         <span class="pill">Chains · Repeater · OpenAPI · HAR · AI Context</span>
       </div>
     </div>
@@ -1411,7 +1411,7 @@ function buildWorkbenchShowcaseHtml(workbenchUri: string): string {
         <p class="sub">Attack Graph correlation, Sandbox Request Repeater, Multi-Page Target Workspace, Security Playbooks &amp; Bug Bounty Triage</p>
       </div>
     </div>
-    <span class="pill">v1.0.0 Command Center</span>
+    <span class="pill">v1.2.0 Command Center</span>
   </div>
   <div class="frame"><img src="${workbenchUri}" alt="MapHound Full-Page Security Workbench" /></div>
 </body>

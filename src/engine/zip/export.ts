@@ -20,6 +20,8 @@ import {
   buildAiContextBundle,
   buildNucleiTemplateYaml,
   buildStandaloneHtmlReport,
+  buildTargetWordlist,
+  buildTopologySvg,
   openApiJson,
   sarifJson,
   sessionHarJson,
@@ -406,6 +408,29 @@ export async function exportSourceZip(
         endpoints: mergedIntel.endpoints,
         audits: source.audits ?? [],
         attackGraph,
+      }),
+    ),
+  );
+  const wordlist = buildTargetWordlist({
+    origin: source.site.origin,
+    endpoints: mergedIntel.endpoints,
+    routes: mergedIntel.routes,
+    audits: source.audits ?? [],
+    discovery: source.site.discovery,
+  });
+  add('TARGET_WORDLIST.txt', encoder.encode(wordlist.text));
+  add(
+    'TOPOLOGY.svg',
+    encoder.encode(
+      buildTopologySvg({
+        origin: source.site.origin,
+        scripts: source.scripts,
+        endpoints: mergedIntel.endpoints,
+        osint: mergedIntel.osint ?? [],
+        findings: source.findings ?? [],
+        sinks: mergedIntel.sinks,
+        attackGraph,
+        runtimeApi: source.runtimeApi,
       }),
     ),
   );

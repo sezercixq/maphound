@@ -3,6 +3,30 @@
 All notable changes to MapHound. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-11-28
+
+### Added
+
+- **Static Deobfuscation & Constant Folding Engine (`src/engine/intel/deobfuscate.ts`).**
+  Zero-execution, linear-time static folding pre-processor wired into `analyze.ts` and `scan-job.ts`.
+  Resolves concatenated string literals (`"/api/" + "v2/" + "admin"`), simple `const`/`let`/`var`
+  string propagation, static template literals, `atob("...")` Base64 literals, `\xHH`/`\uHHHH`
+  escapes, `String.fromCharCode(...)`, and bracket sink accesses (`window["ev" + "al"]`) before
+  endpoint, sink, and secret scanning.
+- **Interactive SVG Attack Surface & Architecture Topology Map (`src/entrypoints/workbench/TopologyGraph.tsx`, `src/engine/export/topology-svg.ts`).**
+  Zero-dependency interactive SVG map inside the Full-Page Security Workbench with Pan/Zoom, 4
+  layered columns (`Source Files / Chunks` → `API / GraphQL / WS` → `External / Cloud` →
+  `Risks & Attack Chains`), clickable node detail drawer (jump to Code Viewer or Mini Repeater),
+  1-click **`TOPOLOGY.svg`** download, and automatic inclusion in every exported ZIP.
+- **Target-Contextual Smart Wordlist (`src/engine/export/wordlist.ts`).**
+  Extracts deduplicated path segments, version/environment prefixes (`v1`, `v2`, `internal`,
+  `staging`, `beta`), and resource names from JS sources, HTML comments, `robots.txt` and
+  `sitemap.xml` into **`TARGET_WORDLIST.txt`** (exported in ZIP and fed into the Mini Repeater
+  Combobox under _Target Wordlist Suggestions_).
+- **GitHub Releases Distribution & Refreshed `v1.2.0` Visuals (`README.md`, `scripts/generate-preview.ts`).**
+  Highlighted the 3-step GitHub Releases `.zip` → `chrome://extensions` → **Developer Mode** →
+  **Load unpacked** installation flow and regenerated the 1280×800 Chromium showcase visuals.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

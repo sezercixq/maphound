@@ -9,7 +9,7 @@ MapHound is in early development. Security fixes go into the latest release and 
 
 | Version | Supported |
 | ------- | --------- |
-| 1.1.x   | Yes       |
+| 1.2.x   | Yes       |
 | older   | No        |
 
 ## Reporting a vulnerability

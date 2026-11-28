@@ -25,6 +25,7 @@ const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as 
 const CATEGORY_HEADING: Record<RepeaterSuggestionCategory, MessageKey> = {
   extracted: 'repeaterCatExtracted',
   parameterized: 'repeaterCatParameterized',
+  wordlist: 'repeaterCatWordlist',
   preset: 'repeaterCatPresets',
 };
 
@@ -53,6 +54,7 @@ export function RepeaterView({
   runtimeApi,
   discovery,
   injectionCandidates = [],
+  wordlistPaths = [],
 }: {
   origin: string;
   endpoints: readonly EndpointHit[];
@@ -60,6 +62,7 @@ export function RepeaterView({
   runtimeApi: readonly ObservedApiEvent[];
   discovery?: DiscoveryFilesRecord;
   injectionCandidates?: readonly InjectionParamCandidate[];
+  wordlistPaths?: readonly string[];
 }) {
   const method = useSignal<string>('GET');
   const url = useSignal<string>(runtimeApi[0]?.path ?? endpoints[0]?.value ?? '/');
@@ -106,6 +109,7 @@ export function RepeaterView({
     runtimeApi,
     discovery,
     injectionCandidates,
+    wordlistPaths,
   });
 
   const query = url.value.trim().toLowerCase();
@@ -183,7 +187,7 @@ export function RepeaterView({
     baseline.value && modified.value ? diffRepeaterResponses(baseline.value, modified.value) : null;
 
   const grouped: Array<{ cat: RepeaterSuggestionCategory; items: RepeaterSuggestion[] }> = (
-    ['extracted', 'parameterized', 'preset'] as const
+    ['extracted', 'parameterized', 'wordlist', 'preset'] as const
   )
     .map((cat) => ({
       cat,

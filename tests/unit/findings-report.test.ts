@@ -132,6 +132,8 @@ describe('findings report', () => {
       'FINDINGS.md',
       'OSINT.md',
       'REPORT.html',
+      'TARGET_WORDLIST.txt',
+      'TOPOLOGY.svg',
       'findings.json',
       'manifest.json',
       'nuclei-template.yaml',

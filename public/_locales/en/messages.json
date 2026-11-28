@@ -1063,5 +1063,23 @@
   },
   "highConfidenceFilter": {
     "message": "High Confidence Only"
+  },
+  "repeaterCatWordlist": {
+    "message": "Target Wordlist Suggestions"
+  },
+  "topologyTitle": {
+    "message": "Attack Surface & Architecture Topology"
+  },
+  "topologySubtitle": {
+    "message": "Drag to pan, zoom, and click any node to inspect code or open in Mini Repeater."
+  },
+  "topologyDownloadSvg": {
+    "message": "Download TOPOLOGY.svg"
+  },
+  "topologySelectHint": {
+    "message": "Click any node on the topology map to inspect details or jump directly to Code Viewer / Mini Repeater."
+  },
+  "exportWordlistBtn": {
+    "message": "TARGET_WORDLIST.txt"
   }
 }

@@ -433,6 +433,18 @@ export function startServer(): Promise<TestServer> {
           'application/json',
           JSON.stringify({ updated: true, email: 'new@example.test' }),
         );
+      case '/v120.html':
+        return html('<script src="/v120-obf.js"></script>');
+      case '/v120-obf.js':
+        return js(
+          [
+            'const base = "/internal";',
+            'const hidden = "/api/" + "v2/" + "admin-secret";',
+            'const decoded = atob("L2FwaS92Mi9kZW9iZnVzY2F0ZWQ=");',
+            'console.log(base + "/health", hidden, decoded);',
+            '',
+          ].join('\n'),
+        );
       case '/graphql':
         return send(
           'application/json',

@@ -2,10 +2,11 @@
 
 <img src="docs/assets/logo.svg" width="84" alt="MapHound logo">
 
-# MapHound `v1.1.0`
+# MapHound `v1.2.0`
 
-**Local-first browser security workbench: rebuild exposed source maps, correlate Attack Graphs, audit taint flows, replay APIs, and export SARIF/OpenAPI/HAR — 100% inside your browser.**
+**Local-first browser security workbench: static deobfuscation, source map recovery, interactive SVG Topology Map, Attack Graph correlation, Mini Repeater & BOLA matrix — 100% inside your browser.**
 
+[![Latest Release](https://img.shields.io/github/v/release/sezercixq/maphound?label=Download%20ZIP&color=10b981)](https://github.com/sezercixq/maphound/releases/latest)
 [![CI](https://github.com/sezercixq/maphound/actions/workflows/ci.yml/badge.svg)](https://github.com/sezercixq/maphound/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-10b981.svg)](LICENSE)
 ![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
@@ -67,6 +68,8 @@ Every exported ZIP archive (`maphound-<host>-<date>.zip`) contains rebuilt sourc
 | File                            | Description                                                                                            |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `REPORT.html`                   | Zero-dependency, searchable & filterable interactive HTML report with visual Attack Graph              |
+| `TOPOLOGY.svg`                  | High-resolution 4-layer Attack Surface & Architecture Topology vector map                              |
+| `TARGET_WORDLIST.txt`           | Target-contextual path & segment inventory derived from JS, HTML comments & discovery files            |
 | `FINDINGS.md` / `findings.json` | Masked secret findings (raw values included in JSON only on explicit opt-in)                           |
 | `TRIAGE_REPORT.md`              | HackerOne / Bugcrowd formatted report for confirmed findings (when present)                            |
 | `ENDPOINTS.md` / `openapi.json` | Extracted & live-observed APIs, routes, `__NEXT_DATA__` and OpenAPI 3.0.3 spec                         |
@@ -85,18 +88,20 @@ Every exported ZIP archive (`maphound-<host>-<date>.zip`) contains rebuilt sourc
 
 ## Quick Start
 
-### Install from Release
+### Install from GitHub Releases (30 Seconds — No Store Required)
 
-1. Download `maphound-1.1.0-chrome.zip` from [GitHub Releases](https://github.com/sezercixq/maphound/releases/latest) and extract it locally.
-2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
-3. Click the **MapHound** toolbar icon to open the Side Panel, then click **Enable** on a target origin you are authorized to test.
+[![Download maphound-1.2.0-chrome.zip](https://img.shields.io/badge/GitHub%20Releases-Download%20maphound--1.2.0--chrome.zip-10b981?style=for-the-badge&logo=github)](https://github.com/sezercixq/maphound/releases/latest)
+
+1. **Download & Extract:** Grab `maphound-1.2.0-chrome.zip` from [GitHub Releases](https://github.com/sezercixq/maphound/releases/latest) and unzip it locally.
+2. **Load Unpacked in Chrome:** Open `chrome://extensions` → toggle **Developer mode** (top right) → click **Load unpacked** → select the extracted folder.
+3. **Start Auditing:** Pin **MapHound**, click the toolbar icon to open the Side Panel (or launch the full-page **Workbench**), and click **Enable** on an authorized target origin.
 
 ### Build from Source
 
 ```bash
 pnpm install
 pnpm build       # produces .output/chrome-mv3
-pnpm zip         # produces .output/maphound-1.1.0-chrome.zip
+pnpm zip         # produces .output/maphound-1.2.0-chrome.zip
 ```
 
 ### Verify Locally

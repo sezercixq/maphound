@@ -41,3 +41,16 @@ export {
   type SarifResult,
   sarifJson,
 } from './sarif';
+export {
+  buildTopologyLayout,
+  buildTopologySvg,
+  type TopologyColumn,
+  type TopologyEdge,
+  type TopologyInput,
+  type TopologyLayout,
+  type TopologyNode,
+} from './topology-svg';
+export {
+  buildTargetWordlist,
+  type TargetWordlistResult,
+} from './wordlist';

@@ -1,5 +1,6 @@
 import {
   analyzeSourceFile,
+  deobfuscateSource,
   extractFileArtifacts,
   extractSourcePathLeaks,
   mergeScriptIntel,
@@ -135,9 +136,11 @@ export async function scanScript(
           ),
         );
       }
+      const foldedFile = deobfuscateSource(file.content);
+      const scanText = foldedFile.foldedCount > 0 ? foldedFile.code : file.content;
       for (const hit of [
-        ...scanner.scan(file.content),
-        ...(customRules.length > 0 ? scanWithCustomRules(file.content, customRules, 'code') : []),
+        ...scanner.scan(scanText),
+        ...(customRules.length > 0 ? scanWithCustomRules(scanText, customRules, 'code') : []),
       ]) {
         located.push({
           hit,

@@ -21,6 +21,7 @@ import {
   type StackHint,
 } from '@/engine/audit';
 import { diffSnapshots, type SiteSnapshotRecord, type SnapshotDiff } from '@/engine/diff';
+import { buildTargetWordlist, type TargetWordlistResult } from '@/engine/export';
 import {
   type ArchitectureGraph,
   type AttackGraphResult,
@@ -89,6 +90,7 @@ export interface Stats {
 
 export interface ViewModel {
   scripts: ScriptRow[];
+  rawScripts: ScriptRecord[];
   maps: MapRow[];
   /** Most severe first. */
   findings: FindingRecord[];
@@ -103,6 +105,8 @@ export interface ViewModel {
   injectionCandidates: InjectionParamCandidate[];
   /** Live state-changing endpoints lacking CSRF protection alongside weak SameSite cookies. */
   csrfCandidates: CsrfCandidate[];
+  /** Target-contextual path vocabulary (`TARGET_WORDLIST.txt`). */
+  wordlist: TargetWordlistResult;
   /** Parsed Next.js `__NEXT_DATA__` summaries per visited page. */
   pages: PageIntelRecord[];
   /** HTTP header, cookie and Web Storage audits per visited page. */
@@ -141,7 +145,7 @@ export function buildViewModel(
   scripts: readonly ScriptRecord[],
   maps: readonly MapRecord[],
   findings: readonly FindingRecord[] = [],
-  site: Pick<SiteRecord, 'origin' | 'extraOrigins' | 'safeChecks'> | null = null,
+  site: Pick<SiteRecord, 'origin' | 'extraOrigins' | 'safeChecks' | 'discovery'> | null = null,
   intelRecords: readonly ScriptIntelRecord[] = [],
   pages: readonly PageIntelRecord[] = [],
   audits: readonly AuditRecord[] = [],
@@ -254,6 +258,13 @@ export function buildViewModel(
     routes: intel.routes,
     runtimeApi,
   });
+  const wordlist = buildTargetWordlist({
+    origin: site?.origin ?? '',
+    endpoints: intel.endpoints,
+    routes: intel.routes,
+    audits: sortedAudits,
+    discovery: site?.discovery,
+  });
   const auditFindings = [...auditFindingsMap.values()].sort(
     (a, b) =>
       AUDIT_SEVERITY_ORDER[b.severity] - AUDIT_SEVERITY_ORDER[a.severity] ||
@@ -295,6 +306,7 @@ export function buildViewModel(
   });
   return {
     scripts: scriptRows,
+    rawScripts: [...scripts],
     maps: mapRows,
     findings: sortFindings(findings),
     findingCounts: countBySeverity(findings),
@@ -303,6 +315,7 @@ export function buildViewModel(
     attackGraph,
     injectionCandidates,
     csrfCandidates: csrfAudit.candidates,
+    wordlist,
     pages: sortedPages,
     audits: sortedAudits,
     auditFindings,

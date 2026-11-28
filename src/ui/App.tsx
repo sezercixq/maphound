@@ -386,6 +386,7 @@ export function App() {
                 runtimeApi={model.runtimeApi}
                 discovery={enabled.discovery}
                 injectionCandidates={model.injectionCandidates}
+                wordlistPaths={model.wordlist.paths}
               />
             </div>
           )}

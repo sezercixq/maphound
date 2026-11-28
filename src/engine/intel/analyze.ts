@@ -4,6 +4,7 @@ import { detectSkimmerPatterns } from '@/engine/audit/supply-chain';
 import { detectWorkerAndWasmRefs } from '@/engine/audit/worker-wasm-audit';
 import { extractModuleSummary, MAX_MODULES_PER_SITE } from './architecture';
 import { extractAuthzSurface } from './authz-surface';
+import { deobfuscateSource } from './deobfuscate';
 import {
   extractComments,
   extractEndpoints,
@@ -79,29 +80,31 @@ export function analyzeSourceFile(
   const maxChars = isBundle ? MAX_BUNDLE_SCAN_CHARS : MAX_SOURCE_SCAN_CHARS;
   const truncated = content.length > maxChars;
   const slice = truncated ? content.slice(0, maxChars) : content;
+  const folded = deobfuscateSource(slice);
+  const effective = folded.foldedCount > 0 ? folded.code : slice;
 
-  const lexed = lex(slice, { needCode: !isBundle });
-  const lines = new LineIndex(slice);
+  const lexed = lex(effective, { needCode: !isBundle });
+  const lines = new LineIndex(effective);
 
-  const endpoints = extractEndpoints(slice, lexed, lines, location);
-  const routes = extractRoutes(slice, lexed, lines, location);
-  const comments = isBundle ? [] : extractComments(slice, lexed, lines, location);
+  const endpoints = extractEndpoints(effective, lexed, lines, location);
+  const routes = extractRoutes(effective, lexed, lines, location);
+  const comments = isBundle ? [] : extractComments(effective, lexed, lines, location);
   const sinks = isBundle
     ? [
-        ...detectSkimmerPatterns(slice, lines, location, options.siteOrigin),
-        ...auditOAuthSource(slice, lines, location),
-        ...detectWorkerAndWasmRefs(slice, lines, location),
+        ...detectSkimmerPatterns(effective, lines, location, options.siteOrigin),
+        ...auditOAuthSource(effective, lines, location),
+        ...detectWorkerAndWasmRefs(effective, lines, location),
       ]
     : [
-        ...extractTaintFlows(slice, lexed, lines, location),
-        ...extractSinks(slice, lexed, lines, location),
-        ...extractAuthzSurface(slice, lexed, lines, location, endpoints),
-        ...auditSourceCrypto(slice, lexed, lines, location),
-        ...detectSkimmerPatterns(slice, lines, location, options.siteOrigin),
-        ...auditOAuthSource(slice, lines, location),
-        ...detectWorkerAndWasmRefs(slice, lines, location),
+        ...extractTaintFlows(effective, lexed, lines, location),
+        ...extractSinks(effective, lexed, lines, location),
+        ...extractAuthzSurface(effective, lexed, lines, location, endpoints),
+        ...auditSourceCrypto(effective, lexed, lines, location),
+        ...detectSkimmerPatterns(effective, lines, location, options.siteOrigin),
+        ...auditOAuthSource(effective, lines, location),
+        ...detectWorkerAndWasmRefs(effective, lines, location),
       ];
-  const osint = extractOsint(slice, lexed, lines, location, { siteOrigin: options.siteOrigin });
+  const osint = extractOsint(effective, lexed, lines, location, { siteOrigin: options.siteOrigin });
 
   if (!isBundle) {
     const fileArtifacts = extractFileArtifacts(location.file, location.scriptUrl, location.mapUrl);
