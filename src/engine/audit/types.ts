@@ -21,6 +21,8 @@ export interface AuditFinding {
   ruleId: string;
   title: string;
   severity: AuditSeverity;
+  /** Evidence-backed confidence tier (high / medium / low). */
+  confidence?: 'high' | 'medium' | 'low';
   detail: string;
   recommendation: string;
   /** Header name, cookie name, or `localStorage:<key>`. */

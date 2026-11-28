@@ -1024,5 +1024,44 @@
   },
   "canaryHint": {
     "message": "Paste this harmless alphanumeric token into a URL param, #hash, or input with Runtime Guard enabled to verify unsanitized DOM/JS reflection."
+  },
+  "repeaterCatExtracted": {
+    "message": "Extracted Endpoints & Routes"
+  },
+  "repeaterCatParameterized": {
+    "message": "Parameterized IDOR / SSRF / Redirect"
+  },
+  "repeaterCatPresets": {
+    "message": "1-Click Security Test Presets"
+  },
+  "repeaterBolaTitle": {
+    "message": "BOLA / Access Control Comparison"
+  },
+  "repeaterSendUnauth": {
+    "message": "Send Unauthenticated"
+  },
+  "repeaterSecondTokenPlaceholder": {
+    "message": "2nd test token (optional)…"
+  },
+  "repeaterSendSecondSession": {
+    "message": "Send 2nd Session"
+  },
+  "injectionSurfaceTitle": {
+    "message": "Injection & Redirect Surface"
+  },
+  "injectionOpenRepeaterBtn": {
+    "message": "Open in Repeater"
+  },
+  "csrfSectionTitle": {
+    "message": "Verified CSRF Candidates"
+  },
+  "csrfCopyFixBtn": {
+    "message": "Copy CSRF Fix"
+  },
+  "confidenceBadge": {
+    "message": "Conf: $1"
+  },
+  "highConfidenceFilter": {
+    "message": "High Confidence Only"
   }
 }

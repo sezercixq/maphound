@@ -5,12 +5,14 @@ import {
   runSafeChecksFromUi,
   updateSiteSettingsFromUi,
 } from '@/core/site-client';
-import type {
-  AuditCategory,
-  AuditFinding,
-  HeaderStatus,
-  StackHint,
-  StackHintCategory,
+import {
+  type AuditCategory,
+  type AuditFinding,
+  type CsrfCandidate,
+  generateCsrfRemediationSnippet,
+  type HeaderStatus,
+  type StackHint,
+  type StackHintCategory,
 } from '@/engine/audit';
 import {
   buildAiContextBundle,
@@ -24,11 +26,16 @@ import {
 import type { EndpointHit, SinkHit } from '@/engine/intel';
 import type { ObservedApiEvent } from '@/engine/runtime';
 import type { SafeCheckReport } from '@/engine/verify';
-import { filterByTriage, findingTriageId, type TriageRecord } from '@/engine/workspace';
+import {
+  auditConfidenceTier,
+  filterByTriage,
+  findingTriageId,
+  type TriageRecord,
+} from '@/engine/workspace';
 import { saveBlob } from '../export-client';
 import { AUDIT_CATEGORY_KEYS, SEVERITY_KEYS } from '../format';
 import { type MessageKey, t } from '../i18n';
-import { refresh } from '../state';
+import { highConfidenceOnly, refresh } from '../state';
 import { Badge, CopyDraftButton, Section, Toggle } from './primitives';
 import { TriageBar, TriageSummaryBar } from './TriageControls';
 
@@ -95,6 +102,7 @@ export function SecurityAuditView({
   sinks = [],
   endpoints = [],
   runtimeApi = [],
+  csrfCandidates = [],
   localLlm,
   triageRecords = [],
   triageById = new Map(),
@@ -109,6 +117,7 @@ export function SecurityAuditView({
   sinks?: readonly SinkHit[];
   endpoints?: readonly EndpointHit[];
   runtimeApi?: readonly ObservedApiEvent[];
+  csrfCandidates?: readonly CsrfCandidate[];
   localLlm?: LocalLlmConfig;
   triageRecords?: readonly TriageRecord[];
   triageById?: ReadonlyMap<string, TriageRecord>;
@@ -204,10 +213,11 @@ export function SecurityAuditView({
   const activeFindings = triaged.visible;
 
   const currentAudit = audits.find((a) => a.id === selectedAuditId.value) ?? audits[0];
-  const filtered =
-    activeCategory.value === 'all'
-      ? activeFindings
-      : activeFindings.filter((f) => f.category === activeCategory.value);
+  const filtered = activeFindings.filter(
+    (f) =>
+      (activeCategory.value === 'all' || f.category === activeCategory.value) &&
+      (!highConfidenceOnly.value || auditConfidenceTier(f) === 'high'),
+  );
 
   return (
     <div class="space-y-4">
@@ -625,6 +635,33 @@ export function SecurityAuditView({
           </Section>
         )}
 
+      {csrfCandidates.length > 0 && (
+        <Section title={t('csrfSectionTitle')} count={csrfCandidates.length}>
+          <ul
+            data-testid="csrf-candidates-list"
+            class="divide-y divide-white/[0.04] overflow-hidden rounded-lg border border-orange-400/25 bg-white/[0.02]"
+          >
+            {csrfCandidates.map((c) => (
+              <li key={c.id} class="space-y-1 px-2.5 py-2 text-[11px]">
+                <div class="flex items-center gap-1.5">
+                  <Badge tone="error">{c.method}</Badge>
+                  <span class="min-w-0 flex-1 truncate font-mono text-zinc-100">{c.path}</span>
+                  <button
+                    type="button"
+                    data-testid="csrf-copy-fix"
+                    onClick={() => void copyText(`csrf:${c.id}`, generateCsrfRemediationSnippet(c))}
+                    class="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                  >
+                    {copiedTool.value === `csrf:${c.id}` ? t('copied') : t('csrfCopyFixBtn')}
+                  </button>
+                </div>
+                <p class="text-[10px] text-zinc-400">{c.reason}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
       <Section title={t('auditFindingsTitle')} count={filtered.length}>
         <TriageSummaryBar
           records={triageRecords}
@@ -703,6 +740,9 @@ export function SecurityAuditView({
                       {t(SEVERITY_KEYS[finding.severity])}
                     </span>
                     <Badge tone="neutral">{t(AUDIT_CATEGORY_KEYS[finding.category])}</Badge>
+                    <Badge tone={auditConfidenceTier(finding) === 'high' ? 'ok' : 'muted'}>
+                      {t('confidenceBadge', auditConfidenceTier(finding).toUpperCase())}
+                    </Badge>
                     <div class="flex-1" />
                     <CopyDraftButton
                       testId="audit-draft"

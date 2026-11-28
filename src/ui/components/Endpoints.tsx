@@ -4,6 +4,7 @@ import {
   ENDPOINT_CATEGORIES,
   type EndpointCategory,
   type HintLevel,
+  type InjectionParamCandidate,
   type ScriptIntel,
 } from '@/engine/intel';
 import type { ObservedApiEvent } from '@/engine/runtime';
@@ -13,7 +14,7 @@ import { endpointsJson, endpointsText } from '@/engine/zip/endpoints-report';
 import { saveBlob } from '../export-client';
 import { ENDPOINT_CATEGORY_KEYS, HINT_LEVEL_KEYS, ROUTE_KIND_KEYS } from '../format';
 import { t } from '../i18n';
-import { openCodeViewer } from '../state';
+import { openCodeViewer, openInRepeater } from '../state';
 import { Badge, CopyDraftButton, Section } from './primitives';
 
 const CATEGORY_TONES: Record<EndpointCategory, string> = {
@@ -92,10 +93,14 @@ function LocationButton({
 export function EndpointsView({
   intel,
   runtimeApi = [],
+  injectionCandidates = [],
+  onOpenRepeater,
   origin,
 }: {
   intel: ScriptIntel;
   runtimeApi?: readonly ObservedApiEvent[];
+  injectionCandidates?: readonly InjectionParamCandidate[];
+  onOpenRepeater?: () => void;
   origin: string;
 }) {
   const activeCategory = useSignal<EndpointCategory | 'all'>('all');
@@ -161,6 +166,48 @@ export function EndpointsView({
 
   return (
     <div class="space-y-4">
+      {injectionCandidates.length > 0 && (
+        <Section title={t('injectionSurfaceTitle')} count={injectionCandidates.length}>
+          <ul
+            data-testid="injection-surface-list"
+            class="divide-y divide-white/[0.04] overflow-hidden rounded-lg border border-amber-400/20 bg-white/[0.02]"
+          >
+            {injectionCandidates.slice(0, 20).map((cand) => (
+              <li
+                key={cand.id}
+                data-testid="injection-candidate-row"
+                class="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 text-[11px]"
+              >
+                <Badge tone="warn">{cand.kind}</Badge>
+                <span class="font-mono text-[10.5px] font-semibold text-amber-200">
+                  {cand.param}
+                </span>
+                <span class="min-w-0 flex-1 truncate font-mono text-[10px] text-zinc-400">
+                  {cand.path}
+                </span>
+                <button
+                  type="button"
+                  data-testid="injection-open-repeater"
+                  onClick={() => {
+                    openInRepeater({
+                      method: cand.method,
+                      path: cand.canaryPath,
+                      headers:
+                        cand.kind === 'host-header'
+                          ? 'Accept: application/json\nX-Forwarded-Host: mhcanary.example'
+                          : 'Accept: application/json',
+                    });
+                    onOpenRepeater?.();
+                  }}
+                  class="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                >
+                  {t('injectionOpenRepeaterBtn')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       <div class="flex flex-wrap items-center gap-1.5">
         <button
           type="button"

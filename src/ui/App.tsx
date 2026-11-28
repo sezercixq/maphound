@@ -21,6 +21,7 @@ import { downloadSourcesZip } from './export-client';
 import { type MessageKey, t } from './i18n';
 import {
   activePlaybook,
+  highConfidenceOnly,
   setPlaybook,
   setWorkspaceMode,
   site,
@@ -346,6 +347,20 @@ export function App() {
               </button>
             ))}
           </div>
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <label class="flex cursor-pointer items-center gap-1.5 text-[10.5px] text-zinc-400 hover:text-zinc-200">
+              <input
+                type="checkbox"
+                data-testid="high-confidence-toggle"
+                checked={highConfidenceOnly.value}
+                onChange={(e) => {
+                  highConfidenceOnly.value = e.currentTarget.checked;
+                }}
+                class="accent-emerald-500"
+              />
+              {t('highConfidenceFilter')}
+            </label>
+          </div>
           <StatsRow stats={model.stats} />
           <TabBar
             active={activeTab.value}
@@ -367,7 +382,10 @@ export function App() {
               <RepeaterView
                 origin={enabled.origin}
                 endpoints={model.intel.endpoints}
+                routes={model.intel.routes}
                 runtimeApi={model.runtimeApi}
+                discovery={enabled.discovery}
+                injectionCandidates={model.injectionCandidates}
               />
             </div>
           )}
@@ -394,6 +412,10 @@ export function App() {
             <EndpointsView
               intel={model.intel}
               runtimeApi={model.runtimeApi}
+              injectionCandidates={model.injectionCandidates}
+              onOpenRepeater={() => {
+                activeTab.value = 'attack-graph';
+              }}
               origin={enabled.origin}
             />
           )}
@@ -431,6 +453,7 @@ export function App() {
               sinks={model.intel.sinks}
               endpoints={model.intel.endpoints}
               runtimeApi={model.runtimeApi}
+              csrfCandidates={model.csrfCandidates}
               localLlm={enabled.settings.localLlm}
               triageRecords={model.triageRecords}
               triageById={model.triageById}

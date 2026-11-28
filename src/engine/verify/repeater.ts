@@ -1,3 +1,7 @@
+import type { DiscoveryFilesRecord } from '@/engine/audit';
+import type { EndpointHit, InjectionParamCandidate, RouteHit } from '@/engine/intel';
+import type { ObservedApiEvent } from '@/engine/runtime';
+
 export const MAX_REPEATER_BODY_CHARS = 200_000;
 export const REPEATER_TIMEOUT_MS = 10_000;
 
@@ -208,5 +212,279 @@ export function diffRepeaterResponses(
     bodyChanged: baseline.body !== modified.body,
     addedLines,
     removedLines,
+  };
+}
+
+export type RepeaterSuggestionCategory = 'extracted' | 'parameterized' | 'preset';
+
+export interface RepeaterSuggestion {
+  id: string;
+  category: RepeaterSuggestionCategory;
+  label: string;
+  sourceBadge: string;
+  method: string;
+  path: string;
+  headers?: Record<string, string>;
+  body?: string;
+  /** When true, applying this preset preserves the user's current path instead of overwriting it. */
+  keepCurrentPath?: boolean;
+}
+
+const GRAPHQL_INTROSPECTION_BODY = JSON.stringify(
+  {
+    query: 'query IntrospectionCheck { __schema { queryType { name } mutationType { name } } }',
+  },
+  null,
+  2,
+);
+
+/**
+ * Build context-aware Combobox suggestions for the Mini Repeater across 3 categories:
+ * 1. Extracted endpoints, routes, live APIs & discovery files (`robots.txt`/`sitemap.xml`)
+ * 2. Parameterized IDOR / SSRF / Open Redirect candidates with benign canary values
+ * 3. 1-click non-destructive Security Test Presets (GraphQL, Host Header, 403 Headers, CORS, Discovery)
+ */
+export function buildRepeaterSuggestions(input: {
+  origin: string;
+  endpoints: readonly EndpointHit[];
+  routes?: readonly RouteHit[];
+  runtimeApi?: readonly ObservedApiEvent[];
+  discovery?: DiscoveryFilesRecord;
+  injectionCandidates?: readonly InjectionParamCandidate[];
+}): RepeaterSuggestion[] {
+  const items: RepeaterSuggestion[] = [];
+  const seen = new Set<string>();
+
+  const pushExtracted = (method: string, rawPath: string, sourceBadge: string) => {
+    let path = rawPath.trim();
+    if (!path) return;
+    if (/^https?:\/\//i.test(path)) {
+      try {
+        const u = new URL(path);
+        if (u.origin !== new URL(input.origin).origin) return;
+        path = `${u.pathname}${u.search}`;
+      } catch {
+        return;
+      }
+    }
+    if (!path.startsWith('/')) path = `/${path}`;
+    const key = `ext|${method}|${path}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    items.push({
+      id: key,
+      category: 'extracted',
+      label: path,
+      sourceBadge,
+      method,
+      path,
+    });
+  };
+
+  for (const ev of (input.runtimeApi ?? []).slice(0, 20)) {
+    pushExtracted(ev.method, ev.path, 'LIVE');
+  }
+  for (const ep of input.endpoints.slice(0, 30)) {
+    pushExtracted(ep.methods[0] ?? 'GET', ep.value, ep.category.toUpperCase());
+  }
+  for (const rt of (input.routes ?? []).slice(0, 15)) {
+    pushExtracted('GET', rt.path, 'ROUTE');
+  }
+  for (const p of (input.discovery?.robots.disallow ?? []).slice(0, 10)) {
+    pushExtracted('GET', p, 'ROBOTS');
+  }
+  for (const u of (input.discovery?.sitemap.urls ?? []).slice(0, 10)) {
+    pushExtracted('GET', u, 'SITEMAP');
+  }
+
+  for (const cand of (input.injectionCandidates ?? []).slice(0, 20)) {
+    items.push({
+      id: `param|${cand.id}`,
+      category: 'parameterized',
+      label: `${cand.canaryPath}`,
+      sourceBadge: cand.kind.toUpperCase(),
+      method: cand.method,
+      path: cand.canaryPath,
+    });
+  }
+
+  const presets: RepeaterSuggestion[] = [
+    {
+      id: 'preset|graphql-introspection',
+      category: 'preset',
+      label: 'GraphQL Introspection Schema Query (/graphql)',
+      sourceBadge: 'PRESET',
+      method: 'POST',
+      path: '/graphql',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: GRAPHQL_INTROSPECTION_BODY,
+    },
+    {
+      id: 'preset|host-header-canary',
+      category: 'preset',
+      label: 'Host Header Poisoning / Canary Reflection',
+      sourceBadge: 'PRESET',
+      method: 'GET',
+      path: '/',
+      keepCurrentPath: true,
+      headers: { Accept: 'application/json', 'X-Forwarded-Host': 'mhcanary.example' },
+    },
+    {
+      id: 'preset|403-header-check',
+      category: 'preset',
+      label: '403 / Access Control Header Check',
+      sourceBadge: 'PRESET',
+      method: 'GET',
+      path: '/admin',
+      keepCurrentPath: true,
+      headers: {
+        Accept: 'application/json',
+        'X-Original-URL': '/admin',
+        'X-Forwarded-For': '127.0.0.1',
+      },
+    },
+    {
+      id: 'preset|cors-origin-check',
+      category: 'preset',
+      label: 'CORS Origin Reflection Check',
+      sourceBadge: 'PRESET',
+      method: 'GET',
+      path: '/',
+      keepCurrentPath: true,
+      headers: { Accept: 'application/json', Origin: 'https://mhcanary.example' },
+    },
+    {
+      id: 'preset|discovery-robots',
+      category: 'preset',
+      label: '/robots.txt (Discovery File)',
+      sourceBadge: 'DISCOVERY',
+      method: 'GET',
+      path: '/robots.txt',
+      headers: { Accept: 'text/plain' },
+    },
+    {
+      id: 'preset|discovery-sitemap',
+      category: 'preset',
+      label: '/sitemap.xml (Discovery File)',
+      sourceBadge: 'DISCOVERY',
+      method: 'GET',
+      path: '/sitemap.xml',
+      headers: { Accept: 'application/xml' },
+    },
+    {
+      id: 'preset|discovery-security-txt',
+      category: 'preset',
+      label: '/.well-known/security.txt',
+      sourceBadge: 'DISCOVERY',
+      method: 'GET',
+      path: '/.well-known/security.txt',
+      headers: { Accept: 'text/plain' },
+    },
+    {
+      id: 'preset|discovery-openid',
+      category: 'preset',
+      label: '/.well-known/openid-configuration',
+      sourceBadge: 'DISCOVERY',
+      method: 'GET',
+      path: '/.well-known/openid-configuration',
+      headers: { Accept: 'application/json' },
+    },
+  ];
+
+  return [...items, ...presets];
+}
+
+const AUTH_HEADER_STRIP_RE =
+  /^(?:authorization|cookie|x-api-key|x-auth-token|x-access-token|x-csrf-token|x-xsrf-token|api-key|apikey)$/i;
+
+/** Strip all authentication & CSRF headers for 1-click Unauthenticated BOLA testing. */
+export function stripAuthHeaders(headers: Record<string, string>): Record<string, string> {
+  const cleaned: Record<string, string> = {};
+  for (const [k, v] of Object.entries(headers)) {
+    if (!AUTH_HEADER_STRIP_RE.test(k.trim())) cleaned[k] = v;
+  }
+  return cleaned;
+}
+
+/** Apply a user-supplied second test account token for two-session BOLA/IDOR comparison. */
+export function applySecondSessionToken(
+  headers: Record<string, string>,
+  token: string,
+): Record<string, string> {
+  const next = stripAuthHeaders(headers);
+  const trimmed = token.trim();
+  if (trimmed) {
+    next.Authorization = /^(?:Bearer|Token|Basic)\s+/i.test(trimmed)
+      ? trimmed
+      : `Bearer ${trimmed}`;
+  }
+  return next;
+}
+
+export interface BolaAssessment {
+  mode: 'unauthenticated' | 'second-session';
+  verdict: 'potential-bola' | 'protected' | 'inconclusive';
+  summary: string;
+  baselineStatus: number;
+  probeStatus: number;
+  sharedJsonKeys: string[];
+}
+
+/**
+ * Compare an authenticated baseline response against an unauthenticated or second-session
+ * probe response to highlight potential BOLA / Broken Access Control.
+ */
+export function assessBolaComparison(
+  baseline: RepeaterResponse,
+  probe: RepeaterResponse,
+  mode: 'unauthenticated' | 'second-session',
+): BolaAssessment {
+  const bOk = baseline.status >= 200 && baseline.status < 300;
+  const pOk = probe.status >= 200 && probe.status < 300;
+  const bJson = tryParseJsonObject(baseline.body);
+  const pJson = tryParseJsonObject(probe.body);
+  const sharedJsonKeys =
+    bJson && pJson
+      ? Object.keys(bJson)
+          .filter((k) => k in pJson)
+          .sort()
+      : [];
+
+  if (probe.status === 401 || probe.status === 403) {
+    return {
+      mode,
+      verdict: 'protected',
+      summary: `Protected: ${mode === 'unauthenticated' ? 'Unauthenticated' : 'Second-session'} request was rejected with HTTP ${probe.status}.`,
+      baselineStatus: baseline.status,
+      probeStatus: probe.status,
+      sharedJsonKeys,
+    };
+  }
+
+  if (
+    bOk &&
+    pOk &&
+    (sharedJsonKeys.length > 0 || (probe.body.trim().length > 0 && probe.body === baseline.body))
+  ) {
+    return {
+      mode,
+      verdict: 'potential-bola',
+      summary:
+        mode === 'unauthenticated'
+          ? `Potential Broken Access Control: Unauthenticated request returned HTTP ${probe.status} with ${sharedJsonKeys.length > 0 ? `${sharedJsonKeys.length} matching JSON keys` : 'matching response body'}.`
+          : `Potential BOLA / IDOR: Second-session request returned HTTP ${probe.status} with ${sharedJsonKeys.length > 0 ? `${sharedJsonKeys.length} matching JSON keys` : 'matching response body'}.`,
+      baselineStatus: baseline.status,
+      probeStatus: probe.status,
+      sharedJsonKeys,
+    };
+  }
+
+  return {
+    mode,
+    verdict: 'inconclusive',
+    summary: `Baseline HTTP ${baseline.status} vs ${mode} HTTP ${probe.status}. Review response diff manually.`,
+    baselineStatus: baseline.status,
+    probeStatus: probe.status,
+    sharedJsonKeys,
   };
 }

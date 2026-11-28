@@ -43,6 +43,11 @@ export {
   MAX_ROUTES_PER_FILE,
 } from './endpoints';
 export {
+  extractInjectionSurface,
+  type InjectionCandidateKind,
+  type InjectionParamCandidate,
+} from './injection-surface';
+export {
   type CommentToken,
   type LexOptions,
   type LexResult,

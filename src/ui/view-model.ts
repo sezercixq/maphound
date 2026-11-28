@@ -14,7 +14,9 @@ import { isRelatedDomain } from '@/core/scope';
 import {
   AUDIT_SEVERITY_ORDER,
   type AuditFinding,
+  auditCsrfCandidates,
   auditOAuthRuntimeDom,
+  type CsrfCandidate,
   extractStackHints,
   type StackHint,
 } from '@/engine/audit';
@@ -24,6 +26,8 @@ import {
   type AttackGraphResult,
   buildArchitectureGraph,
   buildAttackGraph,
+  extractInjectionSurface,
+  type InjectionParamCandidate,
   mergeScriptIntel,
   type ScriptIntel,
 } from '@/engine/intel';
@@ -95,6 +99,10 @@ export interface ViewModel {
   architecture: ArchitectureGraph;
   /** Correlated multi-step Attack Chains across all analysis layers. */
   attackGraph: AttackGraphResult;
+  /** SSRF, Open Redirect, Host Header & IDOR parameter candidates. */
+  injectionCandidates: InjectionParamCandidate[];
+  /** Live state-changing endpoints lacking CSRF protection alongside weak SameSite cookies. */
+  csrfCandidates: CsrfCandidate[];
   /** Parsed Next.js `__NEXT_DATA__` summaries per visited page. */
   pages: PageIntelRecord[];
   /** HTTP header, cookie and Web Storage audits per visited page. */
@@ -237,6 +245,15 @@ export function buildViewModel(
   for (const f of auditOAuthRuntimeDom(runtimeDom)) {
     if (!auditFindingsMap.has(f.id)) auditFindingsMap.set(f.id, f);
   }
+  const csrfAudit = auditCsrfCandidates(runtimeApi, sortedAudits);
+  for (const f of csrfAudit.findings) {
+    if (!auditFindingsMap.has(f.id)) auditFindingsMap.set(f.id, f);
+  }
+  const injectionCandidates = extractInjectionSurface({
+    endpoints: intel.endpoints,
+    routes: intel.routes,
+    runtimeApi,
+  });
   const auditFindings = [...auditFindingsMap.values()].sort(
     (a, b) =>
       AUDIT_SEVERITY_ORDER[b.severity] - AUDIT_SEVERITY_ORDER[a.severity] ||
@@ -284,6 +301,8 @@ export function buildViewModel(
     intel,
     architecture,
     attackGraph,
+    injectionCandidates,
+    csrfCandidates: csrfAudit.candidates,
     pages: sortedPages,
     audits: sortedAudits,
     auditFindings,

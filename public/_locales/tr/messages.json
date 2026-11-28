@@ -1024,5 +1024,44 @@
   },
   "canaryHint": {
     "message": "Runtime Guard açıkken bu zararsız alfanümerik diziyi URL parametresi, #hash veya input alanına yapıştırarak filtresiz DOM/JS yansımasını doğrulayın."
+  },
+  "repeaterCatExtracted": {
+    "message": "Sayfadan Çıkarılan Uç Noktalar & Rotalar"
+  },
+  "repeaterCatParameterized": {
+    "message": "Parametreli IDOR / SSRF / Redirect Adayları"
+  },
+  "repeaterCatPresets": {
+    "message": "Tek Tıkla Güvenlik Testi Ön-Ayarları"
+  },
+  "repeaterBolaTitle": {
+    "message": "BOLA / Yetki Karşılaştırma Matrisi"
+  },
+  "repeaterSendUnauth": {
+    "message": "Kimliksiz Gönder"
+  },
+  "repeaterSecondTokenPlaceholder": {
+    "message": "2. test token'ı (isteğe bağlı)…"
+  },
+  "repeaterSendSecondSession": {
+    "message": "2. Oturumla Gönder"
+  },
+  "injectionSurfaceTitle": {
+    "message": "Enjeksiyon & Yönlendirme Yüzeyi"
+  },
+  "injectionOpenRepeaterBtn": {
+    "message": "Repeater'da Aç"
+  },
+  "csrfSectionTitle": {
+    "message": "Doğrulanmış CSRF Adayları"
+  },
+  "csrfCopyFixBtn": {
+    "message": "CSRF Düzeltme Kopyala"
+  },
+  "confidenceBadge": {
+    "message": "Güven: $1"
+  },
+  "highConfidenceFilter": {
+    "message": "Yalnızca Yüksek Güvenilirlikli"
   }
 }

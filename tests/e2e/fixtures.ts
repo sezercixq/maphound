@@ -411,6 +411,28 @@ export function startServer(): Promise<TestServer> {
           JSON.stringify({ id, role: id === '2' ? 'admin' : 'user' }),
         );
       }
+      case '/v110.html':
+        return send(
+          'text/html',
+          [
+            '<!doctype html><html><body>',
+            '<script src="/v110-app.js"></script>',
+            '<script>',
+            "setTimeout(() => { fetch('/api/v1/profile/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'new@example.test', redirect: '/home' }) }); }, 350);",
+            '</script>',
+            '</body></html>',
+          ].join('\n'),
+          {
+            'Set-Cookie': 'app_session=demo123; Path=/',
+          },
+        );
+      case '/v110-app.js':
+        return js("fetch('/login?next=/dashboard');\nfetch('/api/v1/proxy?url=https://a.test');\n");
+      case '/api/v1/profile/update':
+        return send(
+          'application/json',
+          JSON.stringify({ updated: true, email: 'new@example.test' }),
+        );
       case '/graphql':
         return send(
           'application/json',

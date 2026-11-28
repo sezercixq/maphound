@@ -1,4 +1,10 @@
 export {
+  auditConfidenceTier,
+  type ConfidenceTier,
+  secretConfidenceTier,
+  sinkConfidenceTier,
+} from './confidence';
+export {
   getPlaybook,
   type PlaybookId,
   SECURITY_PLAYBOOKS,

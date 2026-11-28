@@ -173,6 +173,7 @@ export function Workbench() {
               <EndpointsView
                 intel={model.intel}
                 runtimeApi={model.runtimeApi}
+                injectionCandidates={model.injectionCandidates}
                 origin={enabled.origin}
               />
             </div>
@@ -181,7 +182,10 @@ export function Workbench() {
               <RepeaterView
                 origin={enabled.origin}
                 endpoints={model.intel.endpoints}
+                routes={model.intel.routes}
                 runtimeApi={model.runtimeApi}
+                discovery={enabled.discovery}
+                injectionCandidates={model.injectionCandidates}
               />
               <CodeHintsView
                 sinks={model.intel.sinks}
@@ -204,6 +208,7 @@ export function Workbench() {
                 sinks={model.intel.sinks}
                 endpoints={model.intel.endpoints}
                 runtimeApi={model.runtimeApi}
+                csrfCandidates={model.csrfCandidates}
                 localLlm={enabled.settings.localLlm}
                 triageRecords={model.triageRecords}
                 triageById={model.triageById}

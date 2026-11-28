@@ -2,10 +2,15 @@ import { useSignal } from '@preact/signals';
 import type { FindingRecord, Severity } from '@/core/db';
 import { rescanSiteFromUi } from '@/core/site-client';
 import { draftSecretReport } from '@/engine/export';
-import { filterByTriage, findingTriageId, type TriageRecord } from '@/engine/workspace';
+import {
+  filterByTriage,
+  findingTriageId,
+  secretConfidenceTier,
+  type TriageRecord,
+} from '@/engine/workspace';
 import { CONFIDENCE_KEYS, isUrgent, SEVERITY_KEYS, type Tone } from '../format';
 import { t } from '../i18n';
-import { openCodeViewer } from '../state';
+import { highConfidenceOnly, openCodeViewer } from '../state';
 import { Badge, CopyDraftButton, Section } from './primitives';
 import { TriageBar, TriageSummaryBar } from './TriageControls';
 
@@ -233,7 +238,9 @@ export function FindingList({
     triageById,
     showDismissed.value,
   );
-  const activeFindings = triaged.visible;
+  const activeFindings = highConfidenceOnly.value
+    ? triaged.visible.filter((f) => secretConfidenceTier(f) === 'high')
+    : triaged.visible;
   const urgent = activeFindings.filter((f) => isUrgent(f.severity));
   const lower = activeFindings.length - urgent.length;
   const visible = showAll.value ? activeFindings : urgent;

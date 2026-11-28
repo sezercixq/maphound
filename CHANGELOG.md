@@ -3,6 +3,31 @@
 All notable changes to MapHound. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-11-28
+
+### Added
+
+- **Context-Aware Mini Repeater Path Combobox & 1-Click Security Presets (`src/engine/verify/repeater.ts`, `RepeaterView.tsx`).**
+  Upgraded the Mini Repeater URL field into a keyboard-accessible searchable Combobox (`↑`/`↓`/`Enter`/`Esc`)
+  grouped into 3 categories: extracted endpoints/routes/live APIs/`robots.txt`/`sitemap.xml`,
+  parameterized IDOR/SSRF/Open Redirect candidates with benign canary values, and 1-click presets
+  (GraphQL Introspection, Host Header Canary, 403/Access Control headers, CORS Origin Reflection,
+  and `.well-known` discovery files).
+- **Host Header, SSRF & Open Redirect Parameter Hunter (`src/engine/intel/injection-surface.ts`, `Endpoints.tsx`).**
+  Passively extracts `url`, `next`, `redirect`, `redirect_uri`, `dest`, `returnTo`, `callback`,
+  `webhook`, `host`, `domain`, and object-ID parameters into an **Injection & Redirect Surface** card
+  with 1-click **Open in Repeater** canary prefill.
+- **CSRF Protection & State-Changing Request Auditor (`src/engine/audit/csrf-audit.ts`, `SecurityAudit.tsx`).**
+  Correlates observed `POST`/`PUT`/`PATCH`/`DELETE` requests lacking CSRF headers/fields against
+  weak `SameSite` cookies to flag **Verified CSRF Candidates** with 1-click defensive remediation &
+  verification checklists.
+- **Two-Session / Unauthenticated BOLA (IDOR) Comparison Matrix (`src/engine/verify/repeater.ts`, `RepeaterView.tsx`).**
+  Added 1-click **Send Unauthenticated** (strips auth headers & cookies) and **Send 2nd Session**
+  (user-supplied test token) replays with automatic **BOLA / Broken Access Control** verdict banners.
+- **Rule Engine Confidence Scoring (`src/engine/workspace/confidence.ts`).**
+  Added evidence-backed `High / Medium / Low` confidence badges and a global **High Confidence Only**
+  filter toggle across Findings, Code Hints, and Security Audit.
+
 ## [1.0.1] - 2026-11-28
 
 ### Fixed & Calibrated

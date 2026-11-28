@@ -60,8 +60,18 @@ const runtimeDom = signal<RuntimeDomEvent[]>([]);
 const runtimeWs = signal<ObservedWsEvent[]>([]);
 const customRules = signal<CustomRuleRecord[]>([]);
 const triage = signal<TriageRecord[]>([]);
+export interface RepeaterDraft {
+  method: string;
+  path: string;
+  headers?: string;
+  body?: string;
+  nonce: number;
+}
+
 export const workspaceMode = signal<'page' | 'workspace'>('page');
 export const activePlaybook = signal<PlaybookId>('all');
+export const highConfidenceOnly = signal<boolean>(false);
+export const repeaterDraft = signal<RepeaterDraft | null>(null);
 export const workspaceMeta = signal<{ domain: string; pageCount: number; originCount: number }>({
   domain: '',
   pageCount: 0,
@@ -69,6 +79,10 @@ export const workspaceMeta = signal<{ domain: string; pageCount: number; originC
 });
 export const viewerTarget = signal<ViewerTarget | null>(null);
 export const loaded = signal(false);
+
+export function openInRepeater(draft: Omit<RepeaterDraft, 'nonce'>): void {
+  repeaterDraft.value = { ...draft, nonce: Date.now() };
+}
 
 export function setPlaybook(playbook: PlaybookId): void {
   activePlaybook.value = playbook;

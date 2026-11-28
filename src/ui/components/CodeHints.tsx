@@ -5,10 +5,15 @@ import { draftSinkReport } from '@/engine/export';
 import type { HintLevel, SinkCategory, SinkHit } from '@/engine/intel';
 import { generateCanaryToken, type ObservedWsEvent, type RuntimeDomEvent } from '@/engine/runtime';
 import { generatePostMessageFixSnippet } from '@/engine/verify';
-import { filterByTriage, findingTriageId, type TriageRecord } from '@/engine/workspace';
+import {
+  filterByTriage,
+  findingTriageId,
+  sinkConfidenceTier,
+  type TriageRecord,
+} from '@/engine/workspace';
 import { formatBytes, HINT_LEVEL_KEYS, NEXT_DATA_REASON_KEYS, SINK_CATEGORY_KEYS } from '../format';
 import { t } from '../i18n';
-import { openCodeViewer, refresh } from '../state';
+import { highConfidenceOnly, openCodeViewer, refresh } from '../state';
 import { Badge, CopyDraftButton, Section, Toggle } from './primitives';
 import { TriageBar, TriageSummaryBar } from './TriageControls';
 
@@ -196,7 +201,8 @@ export function CodeHintsView({
   const filtered = activeSinks.filter(
     (sink) =>
       (activeCategory.value === 'all' || sink.category === activeCategory.value) &&
-      (activeLevel.value === 'all' || sink.level === activeLevel.value),
+      (activeLevel.value === 'all' || sink.level === activeLevel.value) &&
+      (!highConfidenceOnly.value || sinkConfidenceTier(sink) === 'high'),
   );
   const visible = filtered.slice(0, limit.value);
 

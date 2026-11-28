@@ -13,6 +13,11 @@ export {
   MAX_CRYPTO_HITS_PER_FILE,
 } from './crypto-audit';
 export {
+  auditCsrfCandidates,
+  type CsrfCandidate,
+  generateCsrfRemediationSnippet,
+} from './csrf-audit';
+export {
   discoveryMarkdownLines,
   MAX_ROBOTS_PATHS,
   MAX_SITEMAP_REFS,
