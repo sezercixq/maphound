@@ -3,7 +3,7 @@ import type { ClientAuditPayload, DiscoveryFilesRecord } from '@/engine/audit';
 import type { LocalLlmConfig, LocalLlmResponse } from '@/engine/export';
 import type { NextDataSummary } from '@/engine/intel';
 import type { CustomRuleRecord } from '@/engine/rules';
-import type { RuntimeDomKind, WsDirection } from '@/engine/runtime';
+import type { CanaryContext, RuntimeDomKind, WsDirection } from '@/engine/runtime';
 import type { RepeaterRequest, RepeaterResponse, SafeCheckReport } from '@/engine/verify';
 import type { TriageRecord } from '@/engine/workspace';
 import type { MapAnalysisRequest, MapAnalysisResult } from './analyze';
@@ -51,13 +51,15 @@ export interface ProtocolMap {
     requestBody: string | null;
     responseBody: string | null;
   }) => void;
-  /** Opt-in Runtime Guard DOM/postMessage event reported by the collector. */
+  /** Opt-in Runtime Guard DOM/postMessage/Canary event reported by the collector. */
   'runtime:dom': (data: {
     pageUrl: string;
     kind: RuntimeDomKind;
     detail: string;
     senderOrigin?: string;
     hasListener?: boolean;
+    canaryContext?: CanaryContext;
+    canaryDangerous?: boolean;
     rawStack?: string;
   }) => void;
   /** Opt-in Runtime Guard WebSocket frame event reported by the collector. */

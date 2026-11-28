@@ -421,6 +421,8 @@ export default defineBackground(() => {
       detail: data.detail,
       senderOrigin: data.senderOrigin,
       hasListener: data.hasListener,
+      canaryContext: data.canaryContext,
+      canaryDangerous: data.canaryDangerous,
       rawStack: data.rawStack,
     });
     const existing = await db.get('runtimeDom', event.id);

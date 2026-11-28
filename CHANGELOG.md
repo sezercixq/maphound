@@ -3,6 +3,32 @@
 All notable changes to MapHound. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-11-28
+
+### Fixed & Calibrated
+
+- **Vendor / 3rd-Party Library Isolation (`src/engine/intel/sinks.ts`, `attack-graph.ts`).**
+  Internal `new Function()` / `eval()` optimizations inside `node_modules/`, `~/`, `_vendor/`,
+  `webpack://` vendor paths, and known library signatures (`bluebird`, `lodash`, `jquery`, `core-js`,
+  `zone.js`, `regenerator-runtime`) are now tagged `Info / Vendor Internal` and excluded from
+  high-risk Attack Graph vulnerability chains.
+- **WAF / Bot Protection & Analytics Cookie Separation (`src/engine/audit/cookies.ts`, `attack-graph.ts`).**
+  Cookies belonging to Imperva Incapsula (`incap_ses_*`, `visid_incap_*`), DataDome (`datadome`),
+  Cloudflare (`cf_clearance`, `__cf_bm`), Akamai (`_abck`, `bm_sz`), and analytics (`_ga`, `_gid`,
+  `_gcl_*`) are excluded from session hijack Attack Graph chains and classified as low-priority
+  `Bot Protection / Analytics Cookie` (`info`).
+- **3rd-Party SDK / GTM Path Filtering (`src/engine/intel/endpoints.ts`, `attack-graph.ts`).**
+  Google Tag Manager (`/debug/bootstrap`), Google Analytics (`/g/collect`), and third-party tracking
+  hosts are classified as `external` and never treated as privileged first-party admin/auth nodes.
+
+### Added
+
+- **Benign Canary-Based DOM XSS & Taint Proof (`src/engine/runtime/canary-tracker.ts`, `runtime-hook.ts`, `CodeHints.tsx`).**
+  Zero-payload, purely alphanumeric canary generator (`mhcanary` + 6 random chars) integrated with
+  opt-in Runtime Guard to detect unsanitized reflections in `raw-html` (`innerHTML`/`insertAdjacentHTML`),
+  `js-sink` (`eval`), `attribute`, or safe `escaped-text` contexts and report
+  **Confirmed Unsanitized Canary Reflection (DOM XSS Candidate)** with stack evidence.
+
 ## [1.0.0] - 2026-11-28
 
 ### Added

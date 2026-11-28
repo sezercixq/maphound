@@ -1,6 +1,7 @@
 export {
   auditCookies,
   auditSetCookieHeaders,
+  isWafOrAnalyticsCookie,
   mergeAuditFindings,
   parseSetCookieHeader,
 } from './cookies';

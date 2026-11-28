@@ -112,13 +112,31 @@ export default defineContentScript({
       } else if (msg.kind === 'dom') {
         sendMessage('runtime:dom', {
           pageUrl,
-          kind: msg.payload.kind as 'postMessage' | 'innerHTML' | 'eval' | 'Function' | 'cookie',
+          kind: msg.payload.kind as
+            | 'postMessage'
+            | 'innerHTML'
+            | 'eval'
+            | 'Function'
+            | 'cookie'
+            | 'canary',
           detail: String(msg.payload.detail ?? ''),
           ...(typeof msg.payload.senderOrigin === 'string'
             ? { senderOrigin: msg.payload.senderOrigin }
             : {}),
           ...(typeof msg.payload.hasListener === 'boolean'
             ? { hasListener: msg.payload.hasListener }
+            : {}),
+          ...(typeof msg.payload.canaryContext === 'string'
+            ? {
+                canaryContext: msg.payload.canaryContext as
+                  | 'raw-html'
+                  | 'js-sink'
+                  | 'attribute'
+                  | 'escaped-text',
+              }
+            : {}),
+          ...(typeof msg.payload.canaryDangerous === 'boolean'
+            ? { canaryDangerous: msg.payload.canaryDangerous }
             : {}),
           ...(typeof msg.payload.rawStack === 'string' ? { rawStack: msg.payload.rawStack } : {}),
         }).catch(() => {});

@@ -3,7 +3,7 @@ import type { PageIntelRecord } from '@/core/db';
 import { updateSiteSettingsFromUi } from '@/core/site-client';
 import { draftSinkReport } from '@/engine/export';
 import type { HintLevel, SinkCategory, SinkHit } from '@/engine/intel';
-import type { ObservedWsEvent, RuntimeDomEvent } from '@/engine/runtime';
+import { generateCanaryToken, type ObservedWsEvent, type RuntimeDomEvent } from '@/engine/runtime';
 import { generatePostMessageFixSnippet } from '@/engine/verify';
 import { filterByTriage, findingTriageId, type TriageRecord } from '@/engine/workspace';
 import { formatBytes, HINT_LEVEL_KEYS, NEXT_DATA_REASON_KEYS, SINK_CATEGORY_KEYS } from '../format';
@@ -168,6 +168,8 @@ export function CodeHintsView({
   const limit = useSignal(PAGE_LIMIT);
   const togglingGuard = useSignal(false);
   const copiedFix = useSignal<string | null>(null);
+  const canaryToken = useSignal<string>(generateCanaryToken());
+  const copiedCanary = useSignal(false);
 
   const toggleRuntimeGuard = async (checked: boolean) => {
     togglingGuard.value = true;
@@ -214,6 +216,52 @@ export function CodeHintsView({
             label={t('runtimeGuardLabel')}
             hint={t('runtimeGuardHint')}
           />
+          <div
+            data-testid="canary-tracker-card"
+            class="space-y-1.5 rounded border border-white/[0.06] bg-black/25 p-2 text-[10.5px]"
+          >
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-semibold text-zinc-200">{t('canaryTitle')}</span>
+              <Badge tone="ok">{t('canaryBenignBadge')}</Badge>
+            </div>
+            <p class="text-[10px] leading-relaxed text-zinc-400">{t('canaryHint')}</p>
+            <div class="flex items-center gap-1.5">
+              <code
+                data-testid="canary-token-value"
+                class="flex-1 rounded border border-emerald-500/25 bg-black/40 px-2 py-0.5 font-mono text-[11px] text-emerald-300"
+              >
+                {canaryToken.value}
+              </code>
+              <button
+                type="button"
+                data-testid="canary-copy-btn"
+                onClick={() => {
+                  void navigator.clipboard
+                    .writeText(canaryToken.value)
+                    .then(() => {
+                      copiedCanary.value = true;
+                      setTimeout(() => {
+                        copiedCanary.value = false;
+                      }, 1500);
+                    })
+                    .catch(() => {});
+                }}
+                class="rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/25"
+              >
+                {copiedCanary.value ? t('copied') : t('copy')}
+              </button>
+              <button
+                type="button"
+                data-testid="canary-regen-btn"
+                onClick={() => {
+                  canaryToken.value = generateCanaryToken();
+                }}
+                class="rounded border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-zinc-400 hover:text-zinc-200"
+              >
+                ↻
+              </button>
+            </div>
+          </div>
           {runtimeWs.length > 0 && (
             <div class="space-y-1">
               <p class="text-[10px] font-semibold tracking-wide text-cyan-300 uppercase">
@@ -257,7 +305,12 @@ export function CodeHintsView({
               {runtimeDom.slice(0, 30).map((ev) => (
                 <li key={ev.id} data-testid="runtime-dom-row" class="space-y-1 px-2 py-1.5">
                   <div class="flex items-center justify-between gap-1.5">
-                    <Badge tone="warn">{ev.kind}</Badge>
+                    <div class="flex items-center gap-1.5">
+                      <Badge tone={ev.canaryDangerous ? 'error' : 'warn'}>{ev.kind}</Badge>
+                      {ev.canaryContext && (
+                        <Badge tone={ev.canaryDangerous ? 'error' : 'ok'}>{ev.canaryContext}</Badge>
+                      )}
+                    </div>
                     <span class="font-mono text-[10px] text-zinc-500">{ev.count}×</span>
                   </div>
                   <p class="font-mono text-[10.5px] break-all text-zinc-200">{ev.detail}</p>

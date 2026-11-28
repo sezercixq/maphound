@@ -70,8 +70,39 @@ const CATEGORY_PRIORITY: Record<EndpointCategory, number> = Object.fromEntries(
   ENDPOINT_CATEGORIES.map((category, index) => [category, ENDPOINT_CATEGORIES.length - index]),
 ) as Record<EndpointCategory, number>;
 
+const THIRD_PARTY_TRACKING_PATH_RE =
+  /(?:^|\/)(?:debug\/bootstrap|g\/collect|j\/collect|r\/collect|gtm\.js|gtag\/js|analytics\.js)(?:$|[/?#])/i;
+
+const THIRD_PARTY_TRACKING_HOST_RE =
+  /(?:^|\.)(?:googletagmanager\.com|google-analytics\.com|doubleclick\.net|facebook\.net|hotjar\.com|clarity\.ms|segment\.io|mixpanel\.com|amplitude\.com|datadoghq\.com|sentry\.io)$/i;
+
+/**
+ * Identify standard third-party tag manager, analytics, and telemetry endpoints
+ * (e.g. GTM `/debug/bootstrap`, GA `/g/collect`) so they are never classified as
+ * privileged first-party admin/auth routes.
+ */
+export function isThirdPartyTrackingPath(value: string, siteOrigin?: string): boolean {
+  if (THIRD_PARTY_TRACKING_PATH_RE.test(value)) return true;
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value);
+      if (THIRD_PARTY_TRACKING_HOST_RE.test(parsed.hostname)) return true;
+      if (siteOrigin) {
+        const own = new URL(siteOrigin).origin;
+        if (parsed.origin !== own && THIRD_PARTY_TRACKING_PATH_RE.test(parsed.pathname)) {
+          return true;
+        }
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+  return false;
+}
+
 export function classifyPath(path: string): EndpointCategory | null {
   const lower = path.toLowerCase();
+  if (isThirdPartyTrackingPath(lower)) return 'external';
   if (CATEGORY_NEXT_DATA.test(lower)) return 'next-data';
   if (CATEGORY_ADMIN.test(lower)) return 'admin';
   if (CATEGORY_GRAPHQL.test(lower)) return 'graphql';

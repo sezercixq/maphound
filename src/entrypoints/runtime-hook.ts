@@ -144,6 +144,25 @@ export default defineUnlistedScript(() => {
   };
 
   // 3. Opt-in DOM Guard hooks (installed only when user enables Runtime Guard)
+  const CANARY_RE = /\bmhcanary[a-z0-9]{6}\b/i;
+
+  function emitCanary(
+    val: string,
+    sinkName: string,
+    canaryContext: 'raw-html' | 'js-sink',
+    rawStack: string,
+  ) {
+    const match = CANARY_RE.exec(val);
+    if (!match) return;
+    emit('dom', {
+      kind: 'canary',
+      canaryContext,
+      canaryDangerous: true,
+      detail: `Confirmed Unsanitized Canary Reflection (${canaryContext}): "${match[0]}" reached ${sinkName}`,
+      rawStack,
+    });
+  }
+
   function installDomGuard() {
     domHooksInstalled = true;
     try {
@@ -153,10 +172,12 @@ export default defineUnlistedScript(() => {
           ...desc,
           set(val: string) {
             if (domGuardEnabled && typeof val === 'string' && val.length > 0) {
+              const stack = new Error().stack ?? '';
+              emitCanary(val, `${this.tagName.toLowerCase()}.innerHTML`, 'raw-html', stack);
               emit('dom', {
                 kind: 'innerHTML',
                 detail: `${this.tagName.toLowerCase()}.innerHTML = (${val.length} chars)`,
-                rawStack: new Error().stack ?? '',
+                rawStack: stack,
               });
             }
             return desc.set!.call(this, val);
@@ -168,13 +189,32 @@ export default defineUnlistedScript(() => {
     }
 
     try {
+      const origInsert = Element.prototype.insertAdjacentHTML;
+      Element.prototype.insertAdjacentHTML = function (position: InsertPosition, text: string) {
+        if (domGuardEnabled && typeof text === 'string') {
+          emitCanary(
+            text,
+            `${this.tagName.toLowerCase()}.insertAdjacentHTML`,
+            'raw-html',
+            new Error().stack ?? '',
+          );
+        }
+        return origInsert.call(this, position, text);
+      };
+    } catch {
+      // Ignore locked insertAdjacentHTML.
+    }
+
+    try {
       const origEval = window.eval;
       window.eval = function (code: string) {
         if (domGuardEnabled && typeof code === 'string') {
+          const stack = new Error().stack ?? '';
+          emitCanary(code, 'eval', 'js-sink', stack);
           emit('dom', {
             kind: 'eval',
             detail: `eval(${code.slice(0, 80)})`,
-            rawStack: new Error().stack ?? '',
+            rawStack: stack,
           });
         }
         return origEval.call(window, code);

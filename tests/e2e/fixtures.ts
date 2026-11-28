@@ -359,6 +359,22 @@ export function startServer(): Promise<TestServer> {
         );
       case '/v090-worker.js':
         return js('self.onmessage = () => {};\n');
+      case '/v101.html':
+        return send(
+          'text/html',
+          [
+            '<!doctype html><html><body>',
+            '<div id="reflect"></div>',
+            '<script>',
+            'const q = new URLSearchParams(location.search).get("q");',
+            'if (q) setTimeout(() => { document.getElementById("reflect").innerHTML = "<span>" + q + "</span>"; }, 500);',
+            '</script>',
+            '</body></html>',
+          ].join('\n'),
+          {
+            'Set-Cookie': 'incap_ses_721_999=botval; Path=/',
+          },
+        );
       case '/v090.wasm': {
         const enc = (s: string) => [s.length, ...[...s].map((c) => c.charCodeAt(0))];
         const imp = [1, ...enc('env'), ...enc('log'), 0x00, 0x00];

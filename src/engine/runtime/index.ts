@@ -1,4 +1,13 @@
 export {
+  CANARY_PREFIX,
+  CANARY_TOKEN_RE,
+  type CanaryContext,
+  type CanaryReflection,
+  classifyCanaryReflection,
+  extractCanaryToken,
+  generateCanaryToken,
+} from './canary-tracker';
+export {
   buildRuntimeDomEvent,
   mergeRuntimeDomEvent,
   type RuntimeDomEvent,

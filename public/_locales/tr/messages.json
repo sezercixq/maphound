@@ -1015,5 +1015,14 @@
   },
   "repeaterNoDiff": {
     "message": "Yanıtlar birebir aynı."
+  },
+  "canaryTitle": {
+    "message": "Zararsız Canary DOM XSS Kanıtlayıcı"
+  },
+  "canaryBenignBadge": {
+    "message": "Sıfır Payload"
+  },
+  "canaryHint": {
+    "message": "Runtime Guard açıkken bu zararsız alfanümerik diziyi URL parametresi, #hash veya input alanına yapıştırarak filtresiz DOM/JS yansımasını doğrulayın."
   }
 }

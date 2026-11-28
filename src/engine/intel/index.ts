@@ -37,6 +37,7 @@ export {
   extractEndpoints,
   extractFileArtifacts,
   extractRoutes,
+  isThirdPartyTrackingPath,
   MAX_COMMENTS_PER_FILE,
   MAX_ENDPOINTS_PER_FILE,
   MAX_ROUTES_PER_FILE,
@@ -66,7 +67,7 @@ export {
   type OsintLinkId,
 } from './osint-links';
 export { INTEL_PATTERNS } from './patterns';
-export { extractSinks, MAX_SINKS_PER_FILE } from './sinks';
+export { extractSinks, isVendorCodePath, MAX_SINKS_PER_FILE } from './sinks';
 export { extractTaintFlows, MAX_TAINT_FLOWS_PER_FILE } from './taint';
 export {
   type CommentHit,

@@ -1015,5 +1015,14 @@
   },
   "repeaterNoDiff": {
     "message": "Responses are identical."
+  },
+  "canaryTitle": {
+    "message": "Benign Canary DOM XSS Proof"
+  },
+  "canaryBenignBadge": {
+    "message": "Zero Payload"
+  },
+  "canaryHint": {
+    "message": "Paste this harmless alphanumeric token into a URL param, #hash, or input with Runtime Guard enabled to verify unsanitized DOM/JS reflection."
   }
 }

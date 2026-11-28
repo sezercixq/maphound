@@ -31,6 +31,23 @@ import { type HintLevel, type IntelLocation, type SinkCategory, type SinkHit } f
 
 export const MAX_SINKS_PER_FILE = 150;
 
+const VENDOR_PATH_RE =
+  /(?:^|\/)(?:node_modules|_vendor|vendor|bower_components)\/|^webpack:\/\/\/?(?:\.\/)?~\/|^~\/|(?:^|\/)(?:bluebird|lodash|jquery|core-js|zone\.js|regenerator-runtime|es6-promise|babel-runtime|tslib)(?:[./@-]|$)/i;
+
+const VENDOR_SNIPPET_RE =
+  /\b(?:bluebird|regeneratorRuntime|__webpack_require__|core-js|zone\.js|lodash|jQuery)\b/i;
+
+/**
+ * Identify third-party library / vendor paths and known runtime helper signatures
+ * (e.g. Bluebird `new Function` promise optimization, core-js, regenerator-runtime)
+ * so they are isolated as `Info / Vendor Internal` and never inflate Attack Graph chains.
+ */
+export function isVendorCodePath(filePath: string, snippet?: string): boolean {
+  if (VENDOR_PATH_RE.test(filePath)) return true;
+  if (snippet && VENDOR_SNIPPET_RE.test(snippet)) return true;
+  return false;
+}
+
 /** Binary search for the string token that begins at `offset` (e.g. an opening quote). */
 function stringStartingAt(strings: readonly StringToken[], offset: number): StringToken | null {
   let lo = 0;
@@ -254,12 +271,18 @@ export function extractSinks(
     const key = `${ruleId}:${pos.line}`;
     if (seen.has(key)) return;
     seen.add(key);
+    const snippet = lineAround(text, offset);
+    const vendor =
+      category === 'code-injection' && isVendorCodePath(base.file, snippet)
+        ? true
+        : isVendorCodePath(base.file);
     hits.push({
       ruleId,
-      title,
+      title: vendor ? `${title} (Vendor Internal)` : title,
       category,
-      level,
-      snippet: lineAround(text, offset),
+      level: vendor ? 'info' : level,
+      snippet,
+      ...(vendor ? { vendorInternal: true } : {}),
       location: { ...base, line: pos.line, column: pos.column },
     });
   };

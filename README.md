@@ -2,7 +2,7 @@
 
 <img src="docs/assets/logo.svg" width="84" alt="MapHound logo">
 
-# MapHound `v1.0.0`
+# MapHound `v1.0.1`
 
 **Local-first browser security workbench: rebuild exposed source maps, correlate Attack Graphs, audit taint flows, replay APIs, and export SARIF/OpenAPI/HAR — 100% inside your browser.**
 
@@ -87,7 +87,7 @@ Every exported ZIP archive (`maphound-<host>-<date>.zip`) contains rebuilt sourc
 
 ### Install from Release
 
-1. Download `maphound-1.0.0-chrome.zip` from [GitHub Releases](https://github.com/sezercixq/maphound/releases/latest) and extract it locally.
+1. Download `maphound-1.0.1-chrome.zip` from [GitHub Releases](https://github.com/sezercixq/maphound/releases/latest) and extract it locally.
 2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
 3. Click the **MapHound** toolbar icon to open the Side Panel, then click **Enable** on a target origin you are authorized to test.
 
@@ -96,7 +96,7 @@ Every exported ZIP archive (`maphound-<host>-<date>.zip`) contains rebuilt sourc
 ```bash
 pnpm install
 pnpm build       # produces .output/chrome-mv3
-pnpm zip         # produces .output/maphound-1.0.0-chrome.zip
+pnpm zip         # produces .output/maphound-1.0.1-chrome.zip
 ```
 
 ### Verify Locally

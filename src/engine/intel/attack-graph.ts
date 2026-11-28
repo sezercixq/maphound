@@ -1,8 +1,10 @@
 import type { AuditRecord, FindingRecord, Severity } from '@/core/db';
-import type { AuditFinding } from '@/engine/audit';
+import { type AuditFinding, isWafOrAnalyticsCookie } from '@/engine/audit';
 import type { EndpointHit, SinkHit } from '@/engine/intel';
 import type { ObservedApiEvent, ObservedWsEvent } from '@/engine/runtime';
 import type { SafeCheckReport } from '@/engine/verify';
+import { isThirdPartyTrackingPath } from './endpoints';
+import { isVendorCodePath } from './sinks';
 
 export type AttackNodeKind =
   | 'secret'
@@ -76,16 +78,42 @@ export function buildAttackGraph(input: AttackGraphInput): AttackGraphResult {
   const chains: AttackChain[] = [];
   const auditFindings: AuditFinding[] = input.audits.flatMap((a) => a.findings);
 
+  const isFirstPartySink = (s: SinkHit): boolean => {
+    if (s.vendorInternal) return false;
+    if (s.level === 'info') return false;
+    return !isVendorCodePath(s.location.file, s.snippet);
+  };
+
+  const isFirstPartyPrivilegedEndpoint = (e: EndpointHit): boolean => {
+    if (e.category !== 'admin' && e.category !== 'auth') return false;
+    if (isThirdPartyTrackingPath(e.value, input.origin)) return false;
+    if (/^https?:\/\//i.test(e.value) && input.origin) {
+      try {
+        return new URL(e.value).origin === new URL(input.origin).origin;
+      } catch {
+        return false;
+      }
+    }
+    return true;
+  };
+
   const oauthHits = [
     ...auditFindings.filter((f) => f.category === 'oauth'),
-    ...input.sinks.filter((s) => s.category === 'oauth'),
+    ...input.sinks.filter((s) => s.category === 'oauth' && isFirstPartySink(s)),
   ];
   const postMsgSinks = input.sinks.filter(
-    (s) => s.category === 'messaging' || s.ruleId === 'authz-unvalidated-postmessage',
+    (s) =>
+      isFirstPartySink(s) &&
+      (s.category === 'messaging' || s.ruleId === 'authz-unvalidated-postmessage'),
   );
   const storageTokenAudits = auditFindings.filter((f) => f.category === 'storage');
   const cookieAudits = auditFindings.filter(
-    (f) => f.category === 'cookie' && /httponly/i.test(`${f.ruleId} ${f.title}`),
+    (f) =>
+      f.category === 'cookie' &&
+      f.ruleId !== 'cookie-waf-analytics' &&
+      f.severity !== 'info' &&
+      !isWafOrAnalyticsCookie(f.subject) &&
+      /httponly/i.test(`${f.ruleId} ${f.title}`),
   );
   const corsFindings = [
     ...auditFindings.filter((f) => /cors/i.test(`${f.ruleId} ${f.title}`)),
@@ -94,11 +122,12 @@ export function buildAttackGraph(input: AttackGraphInput): AttackGraphResult {
   ];
   const taintOrXssSinks = input.sinks.filter(
     (s) =>
-      s.category === 'taint-flow' || s.category === 'dom-xss' || s.category === 'code-injection',
+      isFirstPartySink(s) &&
+      (s.category === 'taint-flow' || s.category === 'dom-xss' || s.category === 'code-injection'),
   );
   const adminOrAuthz = [
-    ...input.endpoints.filter((e) => e.category === 'admin' || e.category === 'auth'),
-    ...input.sinks.filter((s) => s.category === 'authz-idor'),
+    ...input.endpoints.filter(isFirstPartyPrivilegedEndpoint),
+    ...input.sinks.filter((s) => s.category === 'authz-idor' && isFirstPartySink(s)),
   ];
   const authRuntimeApi = (input.runtimeApi ?? []).filter((ev) => ev.authHeaders.length > 0);
   const supplyChainHits = [

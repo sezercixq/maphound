@@ -145,6 +145,8 @@ export interface SinkHit {
   snippet: string;
   /** Optional Source -> Sink data-flow trace. */
   trace?: TaintTrace;
+  /** True when the sink originates from third-party / vendor library internals. */
+  vendorInternal?: boolean;
   location: IntelLocation;
 }
 

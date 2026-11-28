@@ -1,4 +1,12 @@
-export type RuntimeDomKind = 'postMessage' | 'innerHTML' | 'eval' | 'Function' | 'cookie';
+import type { CanaryContext } from './canary-tracker';
+
+export type RuntimeDomKind =
+  | 'postMessage'
+  | 'innerHTML'
+  | 'eval'
+  | 'Function'
+  | 'cookie'
+  | 'canary';
 
 export interface RuntimeDomEvent {
   id: string;
@@ -7,6 +15,9 @@ export interface RuntimeDomEvent {
   detail: string;
   senderOrigin?: string;
   hasListener?: boolean;
+  /** Present when `kind === 'canary'`. */
+  canaryContext?: CanaryContext;
+  canaryDangerous?: boolean;
   stack: string[];
   count: number;
   lastSeen: number;
@@ -45,13 +56,15 @@ export function buildRuntimeDomEvent(input: {
   detail: string;
   senderOrigin?: string;
   hasListener?: boolean;
+  canaryContext?: CanaryContext;
+  canaryDangerous?: boolean;
   rawStack?: string;
   now?: number;
 }): RuntimeDomEvent {
   const stack = sanitizeStack(input.rawStack);
   const cleanDetail = input.detail.replace(/\s+/g, ' ').trim().slice(0, 180);
   const topFrame = stack[0] ?? 'inline';
-  const id = `${input.origin}|${input.kind}|${input.senderOrigin ?? ''}|${topFrame.slice(0, 60)}`;
+  const id = `${input.origin}|${input.kind}|${input.canaryContext ?? input.senderOrigin ?? ''}|${topFrame.slice(0, 60)}`;
   return {
     id,
     origin: input.origin,
@@ -59,6 +72,8 @@ export function buildRuntimeDomEvent(input: {
     detail: cleanDetail,
     ...(input.senderOrigin ? { senderOrigin: input.senderOrigin } : {}),
     ...(input.hasListener !== undefined ? { hasListener: input.hasListener } : {}),
+    ...(input.canaryContext ? { canaryContext: input.canaryContext } : {}),
+    ...(input.canaryDangerous !== undefined ? { canaryDangerous: input.canaryDangerous } : {}),
     stack,
     count: 1,
     lastSeen: input.now ?? Date.now(),

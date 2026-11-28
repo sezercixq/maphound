@@ -4,6 +4,25 @@ import { AUDIT_ANALYTICS_COOKIE, AUDIT_JWT, AUDIT_SENSITIVE_COOKIE } from './pat
 import { maskAuditValue } from './storage';
 import type { AuditFinding, ClientCookieInput } from './types';
 
+const WAF_BOT_COOKIE_RE =
+  /^(?:incap_ses_|visid_incap_|nlbi_|reese84$|datadome$|cf_clearance$|__cf_bm$|__cfduid$|__cflb$|_abck$|bm_sz$|bm_sv$|ak_bmsc$)/i;
+
+const EXTENDED_ANALYTICS_COOKIE_RE =
+  /^(?:_ga(?:_|$)|_gid$|_gat|_gcl_|_fbp$|_fbc$|_hjid|_hjSession|_clck$|_clsk$|OptanonConsent$)/i;
+
+/**
+ * Return true for WAF / Bot Protection cookies (Imperva Incapsula, DataDome, Cloudflare, Akamai)
+ * and standard analytics cookies so they are never treated as application session cookies.
+ */
+export function isWafOrAnalyticsCookie(name: string): boolean {
+  const trimmed = name.trim();
+  return (
+    WAF_BOT_COOKIE_RE.test(trimmed) ||
+    EXTENDED_ANALYTICS_COOKIE_RE.test(trimmed) ||
+    AUDIT_ANALYTICS_COOKIE.test(trimmed)
+  );
+}
+
 export function parseSetCookieHeader(raw: string): ClientCookieInput | null {
   const parts = raw
     .split(';')
@@ -54,7 +73,22 @@ export function auditCookies(
   for (const cookie of cookies.slice(0, 150)) {
     const name = cookie.name.trim();
     if (!name) continue;
-    if (AUDIT_ANALYTICS_COOKIE.test(name)) continue;
+    if (AUDIT_ANALYTICS_COOKIE.test(name) || EXTENDED_ANALYTICS_COOKIE_RE.test(name)) continue;
+
+    if (WAF_BOT_COOKIE_RE.test(name)) {
+      findings.push({
+        id: `cookie:waf-bot:${name}`,
+        category: 'cookie',
+        ruleId: 'cookie-waf-analytics',
+        title: `Bot Protection / Analytics Cookie "${name}"`,
+        severity: 'info',
+        subject: name,
+        detail: `Cookie "${name}" belongs to a WAF / bot protection layer (e.g. Imperva, Cloudflare, DataDome, Akamai) and is intentionally excluded from session hijack scoring.`,
+        recommendation:
+          'No action required unless this cookie is repurposed for application authentication.',
+      });
+      continue;
+    }
 
     const jwtMatch = cookie.value ? AUDIT_JWT.exec(cookie.value) : null;
     const hasJwt = Boolean(jwtMatch?.[1] && decodeJwt(jwtMatch[1]));
