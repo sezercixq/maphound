@@ -76,6 +76,40 @@ export async function analyzeMap(
   };
 }
 
+/** Default IndexedDB blob storage budget (128 MB) to prevent browser quota exhaustion. */
+export const MAX_BLOB_STORE_BYTES = 128 * 1024 * 1024;
+
+/**
+ * Evict least-recently-accessed blobs when total stored blob bytes exceed `maxBytes`.
+ * Safe for active jobs: preserves blobs in `protectedHashes`.
+ */
+export async function evictOldBlobs(
+  db: MaphoundHandle,
+  maxBytes: number = MAX_BLOB_STORE_BYTES,
+  protectedHashes: ReadonlySet<string> = new Set(),
+): Promise<{ evicted: number; freedBytes: number }> {
+  const tx = db.transaction('blobs', 'readwrite');
+  const all = await tx.store.index('by-lastAccess').getAll();
+  let total = 0;
+  for (const b of all) total += b.size;
+  if (total <= maxBytes) {
+    await tx.done;
+    return { evicted: 0, freedBytes: 0 };
+  }
+  let evicted = 0;
+  let freedBytes = 0;
+  for (const b of all) {
+    if (total <= maxBytes) break;
+    if (protectedHashes.has(b.hash)) continue;
+    await tx.store.delete(b.hash);
+    total -= b.size;
+    freedBytes += b.size;
+    evicted++;
+  }
+  await tx.done;
+  return { evicted, freedBytes };
+}
+
 /**
  * Delete blobs nothing refers to any more (after a purge). Blobs are content addressed and may
  * be shared between sites, so only unreferenced ones go.

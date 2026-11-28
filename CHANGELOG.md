@@ -3,6 +3,30 @@
 All notable changes to MapHound. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-11-28
+
+### Added
+
+- **Service Worker, Web Worker & WebAssembly (`.wasm`) Surface Auditor (`src/engine/audit/worker-wasm-audit.ts`).**
+  Inspects registered Service Workers (`navigator.serviceWorker.getRegistrations()`), Cache Storage
+  names (`caches.keys()`), and SW `fetch`/`push`/`message` handlers for sensitive API caching and
+  unvalidated `message` listeners. Detects Web Workers and `.wasm` modules, extracting WASM
+  Import/Export tables and embedded readable URLs/debug symbols 100% locally.
+- **Real-Time WebSocket Frame & JSON-RPC / Socket.IO Observer (`src/engine/runtime/ws-observer.ts`).**
+  Upgraded IndexedDB non-destructively to schema **v7** (`runtimeWs` store). Under opt-in
+  **Runtime Guard**, passively observes `WebSocket` URLs, subprotocols, JSON-RPC methods, Socket.IO
+  events/rooms, GraphQL subscriptions, masked token indicators, and sensitive actions lacking auth fields.
+- **AI-Ready Security Context Bundle & Local LLM Bridge (`src/engine/export/ai-context.ts`).**
+  Generates automatically masked `CONTEXT_BUNDLE.md` prompt packages (1-click copy + ZIP export) and
+  adds an opt-in, default-OFF **Local LLM Bridge** strictly restricted to `127.0.0.1` / `localhost`
+  (Ollama & OpenAI-compatible local servers like LM Studio).
+- **Passive Nuclei Template & Burp Suite / OWASP ZAP HAR 1.2 Export (`src/engine/export/nuclei-har.ts`).**
+  Exports non-destructive passive `nuclei-template.yaml` drafts and standard HTTP Archive 1.2
+  (`session.har`) files with redacted auth header values inside the ZIP and via 1-click UI buttons.
+- **Large-Bundle Memory & IndexedDB Quota Hardening (`src/core/analyze.ts`, `src/core/scan-job.ts`).**
+  Added LRU blob eviction (`evictOldBlobs`, 128 MB default budget) and bounded bundle text slicing
+  (`10 MB` cap) for stable memory usage on very large minified bundles.
+
 ## [0.8.0] - 2026-11-28
 
 ### Added

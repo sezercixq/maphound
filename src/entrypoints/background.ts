@@ -20,19 +20,27 @@ import {
 } from '@/core/sites';
 import {
   auditHeaders,
+  auditServiceWorkerSource,
   auditSetCookieHeaders,
   type DiscoveryFilesRecord,
+  inspectWasmBinary,
+  MAX_WASM_INSPECT_BYTES,
   mergeAuditFindings,
   parseRobotsTxt,
   parseSitemapXml,
+  type WasmInspectionResult,
 } from '@/engine/audit';
 import { recordSiteSnapshot } from '@/engine/diff';
+import { queryLocalLlm } from '@/engine/export';
 import { scanWithCustomRules, validateCustomRegex } from '@/engine/rules';
 import {
   buildObservedApiEvent,
+  buildObservedWsEvent,
   buildRuntimeDomEvent,
   MAX_OBSERVED_API_EVENTS,
+  MAX_OBSERVED_WS_EVENTS,
   mergeObservedApiEvent,
+  mergeObservedWsEvent,
   mergeRuntimeDomEvent,
 } from '@/engine/runtime';
 import { runSafeVerificationChecks } from '@/engine/verify';
@@ -235,6 +243,37 @@ export default defineBackground(() => {
           }))
         : [];
 
+    // Inspect same-origin Service Worker scripts and .wasm binaries locally
+    const swSourceFindings = [];
+    for (const sw of (data.serviceWorkers ?? []).slice(0, 5)) {
+      if (!sw.scriptUrl.startsWith(active.origin)) continue;
+      try {
+        const res = await fetch(sw.scriptUrl, { credentials: 'omit' });
+        if (res.ok) {
+          const text = (await res.text()).slice(0, 500_000);
+          swSourceFindings.push(...auditServiceWorkerSource(text, sw.scriptUrl));
+        }
+      } catch {
+        // Ignore unreachable SW script.
+      }
+    }
+
+    const wasmModules: WasmInspectionResult[] = [];
+    for (const wasmUrl of (data.wasmUrls ?? []).slice(0, 5)) {
+      if (!wasmUrl.startsWith(active.origin)) continue;
+      try {
+        const res = await fetch(wasmUrl, { credentials: 'omit' });
+        if (res.ok) {
+          const buf = await res.arrayBuffer();
+          if (buf.byteLength <= MAX_WASM_INSPECT_BYTES * 2) {
+            wasmModules.push(inspectWasmBinary(new Uint8Array(buf), wasmUrl));
+          }
+        }
+      } catch {
+        // Ignore unreachable wasm module.
+      }
+    }
+
     const findings = mergeAuditFindings(
       headerFindings,
       setCookieFindings,
@@ -242,11 +281,18 @@ export default defineBackground(() => {
       data.storageFindings ?? [],
       data.supplyChainFindings ?? [],
       data.oauthFindings ?? [],
+      data.workerWasmFindings ?? [],
+      swSourceFindings,
       htmlCustomFindings,
     );
     const cookieNames = [
       ...new Set([...(data.cookieNames ?? []), ...headerCookieNames].filter(Boolean)),
     ].slice(0, 150);
+
+    const hasWorkerWasm =
+      (data.serviceWorkers?.length ?? 0) > 0 ||
+      (data.cacheNames?.length ?? 0) > 0 ||
+      wasmModules.length > 0;
 
     await db.put('audits', {
       id,
@@ -258,6 +304,16 @@ export default defineBackground(() => {
       findings,
       cookieNames,
       ...(data.htmlAudit ? { htmlAudit: data.htmlAudit } : {}),
+      ...(hasWorkerWasm
+        ? {
+            workerWasm: {
+              serviceWorkers: data.serviceWorkers ?? [],
+              caches: data.cacheNames ?? [],
+              workerUrls: [],
+              wasmModules,
+            },
+          }
+        : {}),
       storageKeysChecked: data.storageKeysChecked ?? 0,
       cookiesChecked: Math.max(data.cookiesChecked ?? 0, cookieNames.length),
       updatedAt: Date.now(),
@@ -382,6 +438,33 @@ export default defineBackground(() => {
     const db = await getDb();
     const active = siteForUrl(await db.getAll('sites'), pageUrl);
     return { enabled: Boolean(active?.settings.runtimeGuard) };
+  });
+
+  onMessage('runtime:ws', async ({ data, sender }) => {
+    const pageUrl = sender.tab ? (sender.url ?? sender.tab.url) : data.pageUrl;
+    if (!pageUrl) return;
+    const db = await getDb();
+    const active = siteForUrl(await db.getAll('sites'), pageUrl);
+    if (!active || !active.settings.runtimeGuard) return;
+    const event = buildObservedWsEvent({
+      origin: active.origin,
+      url: data.url,
+      subprotocols: data.subprotocols,
+      direction: data.direction,
+      payload: data.payload,
+    });
+    if (!event) return;
+    const existing = await db.get('runtimeWs', event.id);
+    if (!existing) {
+      const count = await db.countFromIndex('runtimeWs', 'by-origin', active.origin);
+      if (count >= MAX_OBSERVED_WS_EVENTS) return;
+    }
+    await db.put('runtimeWs', mergeObservedWsEvent(existing, event));
+    notifyDbChanged({ store: 'runtimeWs', origin: active.origin });
+  });
+
+  onMessage('ai:query-local-llm', async ({ data }) => {
+    return queryLocalLlm(data.config, data.contextMarkdown);
   });
 
   onMessage('rules:save', async ({ data }) => {

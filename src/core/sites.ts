@@ -74,6 +74,7 @@ async function purgeOrigin(handle: MaphoundHandle, origin: string): Promise<void
     'snapshots',
     'runtimeApi',
     'runtimeDom',
+    'runtimeWs',
     'triage',
     'jobs',
   ] as const) {
@@ -99,6 +100,9 @@ export async function updateSiteSettings(
     aggressiveMapProbing: patch.aggressiveMapProbing ?? site.settings.aggressiveMapProbing,
     useCredentials: patch.useCredentials ?? site.settings.useCredentials,
     runtimeGuard: patch.runtimeGuard ?? site.settings.runtimeGuard ?? false,
+    ...((patch.localLlm ?? site.settings.localLlm)
+      ? { localLlm: patch.localLlm ?? site.settings.localLlm }
+      : {}),
   };
   await handle.put('sites', { ...site, settings });
   notifyDbChanged({ store: 'sites', origin });

@@ -18,3 +18,13 @@ export {
   observedEventsToEndpoints,
   parseGraphqlPayload,
 } from './traffic-observer';
+export {
+  buildObservedWsEvent,
+  MAX_OBSERVED_WS_EVENTS,
+  mergeObservedWsEvent,
+  type ObservedWsEvent,
+  type ParsedWsFrame,
+  parseWsFrame,
+  type WsDirection,
+  type WsProtocolKind,
+} from './ws-observer';

@@ -3,7 +3,7 @@ import type { PageIntelRecord } from '@/core/db';
 import { updateSiteSettingsFromUi } from '@/core/site-client';
 import { draftSinkReport } from '@/engine/export';
 import type { HintLevel, SinkCategory, SinkHit } from '@/engine/intel';
-import type { RuntimeDomEvent } from '@/engine/runtime';
+import type { ObservedWsEvent, RuntimeDomEvent } from '@/engine/runtime';
 import { generatePostMessageFixSnippet } from '@/engine/verify';
 import { filterByTriage, findingTriageId, type TriageRecord } from '@/engine/workspace';
 import { formatBytes, HINT_LEVEL_KEYS, NEXT_DATA_REASON_KEYS, SINK_CATEGORY_KEYS } from '../format';
@@ -22,6 +22,7 @@ const SINK_CATEGORIES: readonly SinkCategory[] = [
   'crypto',
   'supply-chain',
   'oauth',
+  'worker-wasm',
   'framework',
 ];
 
@@ -146,6 +147,7 @@ export function CodeHintsView({
   sinks,
   pages,
   runtimeDom = [],
+  runtimeWs = [],
   runtimeGuard = false,
   origin,
   triageRecords = [],
@@ -154,6 +156,7 @@ export function CodeHintsView({
   sinks: SinkHit[];
   pages: PageIntelRecord[];
   runtimeDom?: readonly RuntimeDomEvent[];
+  runtimeWs?: readonly ObservedWsEvent[];
   runtimeGuard?: boolean;
   origin: string;
   triageRecords?: readonly TriageRecord[];
@@ -201,7 +204,7 @@ export function CodeHintsView({
         {t('hintsNotice')}
       </p>
 
-      <Section title={t('runtimeGuardTitle')} count={runtimeDom.length}>
+      <Section title={t('runtimeGuardTitle')} count={runtimeDom.length + runtimeWs.length}>
         <div class="space-y-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
           <Toggle
             testId="runtime-guard-toggle"
@@ -211,6 +214,41 @@ export function CodeHintsView({
             label={t('runtimeGuardLabel')}
             hint={t('runtimeGuardHint')}
           />
+          {runtimeWs.length > 0 && (
+            <div class="space-y-1">
+              <p class="text-[10px] font-semibold tracking-wide text-cyan-300 uppercase">
+                {t('wsFramesTitle', runtimeWs.length)}
+              </p>
+              <ul
+                data-testid="runtime-ws-list"
+                class="divide-y divide-white/[0.05] overflow-hidden rounded border border-cyan-500/20 bg-black/25"
+              >
+                {runtimeWs.slice(0, 30).map((ws) => (
+                  <li key={ws.id} data-testid="runtime-ws-row" class="space-y-1 px-2 py-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <Badge tone="neutral">{ws.protocol}</Badge>
+                      <span class="font-mono text-[10.5px] font-medium text-zinc-100">
+                        {ws.action}
+                      </span>
+                      {ws.unauthenticatedRisk && <Badge tone="error">{t('wsUnauthRisk')}</Badge>}
+                      <span class="ml-auto font-mono text-[10px] text-zinc-500">{ws.count}×</span>
+                    </div>
+                    <p class="truncate font-mono text-[10px] text-zinc-400">{ws.url}</p>
+                    {ws.channels.length > 0 && (
+                      <p class="truncate font-mono text-[9.5px] text-cyan-300/80">
+                        {ws.channels.join(', ')}
+                      </p>
+                    )}
+                    {ws.tokenPreview && (
+                      <p class="truncate font-mono text-[9.5px] text-amber-300">
+                        {ws.tokenPreview}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {runtimeDom.length > 0 && (
             <ul
               data-testid="runtime-dom-list"

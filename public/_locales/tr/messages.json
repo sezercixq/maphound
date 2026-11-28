@@ -916,5 +916,44 @@
   },
   "triageHideDismissed": {
     "message": "Yoksayılanları gizle ($1)"
+  },
+  "sinkCatWorkerWasm": {
+    "message": "Worker / WASM"
+  },
+  "auditCatWorkerWasm": {
+    "message": "Worker / WASM"
+  },
+  "wsFramesTitle": {
+    "message": "WebSocket Çerçeveleri ($1)"
+  },
+  "wsUnauthRisk": {
+    "message": "Yetki Alanı Yok"
+  },
+  "workerWasmTitle": {
+    "message": "Service Worker & WebAssembly"
+  },
+  "aiBridgeTitle": {
+    "message": "AI Bağlam Paketi & Dışa Aktarım Köprüleri"
+  },
+  "aiCopyContextBtn": {
+    "message": "AI Bağlamı Kopyala"
+  },
+  "exportNucleiBtn": {
+    "message": "Nuclei YAML Kopyala"
+  },
+  "exportHarBtn": {
+    "message": "HAR 1.2 İndir"
+  },
+  "localLlmLabel": {
+    "message": "Yerel LLM Köprüsü (Ollama / LM Studio)"
+  },
+  "localLlmHint": {
+    "message": "Varsayılan kapalı. Maskeli bulguları yalnızca 127.0.0.1 / localhost adresine gönderir."
+  },
+  "localLlmRunBtn": {
+    "message": "Yerel LLM ile Analiz Et"
+  },
+  "localLlmRunning": {
+    "message": "Yerel model sorgulanıyor…"
   }
 }

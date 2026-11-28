@@ -1,6 +1,7 @@
 import { auditSourceCrypto } from '@/engine/audit/crypto-audit';
 import { auditOAuthSource } from '@/engine/audit/oauth-audit';
 import { detectSkimmerPatterns } from '@/engine/audit/supply-chain';
+import { detectWorkerAndWasmRefs } from '@/engine/audit/worker-wasm-audit';
 import { extractModuleSummary, MAX_MODULES_PER_SITE } from './architecture';
 import { extractAuthzSurface } from './authz-surface';
 import {
@@ -89,6 +90,7 @@ export function analyzeSourceFile(
     ? [
         ...detectSkimmerPatterns(slice, lines, location, options.siteOrigin),
         ...auditOAuthSource(slice, lines, location),
+        ...detectWorkerAndWasmRefs(slice, lines, location),
       ]
     : [
         ...extractTaintFlows(slice, lexed, lines, location),
@@ -97,6 +99,7 @@ export function analyzeSourceFile(
         ...auditSourceCrypto(slice, lexed, lines, location),
         ...detectSkimmerPatterns(slice, lines, location, options.siteOrigin),
         ...auditOAuthSource(slice, lines, location),
+        ...detectWorkerAndWasmRefs(slice, lines, location),
       ];
   const osint = extractOsint(slice, lexed, lines, location, { siteOrigin: options.siteOrigin });
 

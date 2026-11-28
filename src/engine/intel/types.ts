@@ -53,6 +53,7 @@ export type SinkCategory =
   | 'crypto'
   | 'supply-chain'
   | 'oauth'
+  | 'worker-wasm'
   | 'framework';
 
 export type SdkCategory =

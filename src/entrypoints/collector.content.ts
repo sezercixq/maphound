@@ -4,10 +4,12 @@ import {
   auditCookies,
   auditHtmlMetadata,
   auditOAuthPage,
+  auditServiceWorkerRegistrations,
   auditStorageEntries,
   auditSubresourceIntegrity,
   type ClientCookieInput,
   type ExternalResourceTag,
+  type ServiceWorkerInfo,
 } from '@/engine/audit';
 import { parseNextData } from '@/engine/intel/next-data';
 
@@ -78,10 +80,22 @@ export default defineContentScript({
       if (event.source !== window || event.origin !== window.location.origin) return;
       const msg = event.data as {
         __mhRuntime?: boolean;
-        kind?: 'api' | 'dom';
+        kind?: 'api' | 'dom' | 'ws';
         payload?: Record<string, unknown>;
       } | null;
       if (!msg?.__mhRuntime || !msg.payload) return;
+      if (msg.kind === 'ws') {
+        sendMessage('runtime:ws', {
+          pageUrl,
+          url: String(msg.payload.url ?? ''),
+          subprotocols: Array.isArray(msg.payload.subprotocols)
+            ? msg.payload.subprotocols.map(String)
+            : [],
+          direction: (msg.payload.direction as 'open' | 'send' | 'receive') ?? 'open',
+          ...(typeof msg.payload.payload === 'string' ? { payload: msg.payload.payload } : {}),
+        }).catch(() => {});
+        return;
+      }
       if (msg.kind === 'api') {
         sendMessage('runtime:api', {
           pageUrl,
@@ -298,6 +312,51 @@ async function collectClientAudit(pageUrl: string): Promise<void> {
     // DOM resource traversal unavailable.
   }
 
+  const serviceWorkers: ServiceWorkerInfo[] = [];
+  try {
+    if (
+      'serviceWorker' in navigator &&
+      typeof navigator.serviceWorker.getRegistrations === 'function'
+    ) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const reg of regs.slice(0, 20)) {
+        const worker = reg.active ?? reg.waiting ?? reg.installing;
+        if (worker?.scriptURL) {
+          serviceWorkers.push({
+            scriptUrl: worker.scriptURL,
+            scope: reg.scope,
+            state: worker.state,
+          });
+        }
+      }
+    }
+  } catch {
+    // Service worker API unavailable.
+  }
+
+  let cacheNames: string[] = [];
+  try {
+    if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
+      cacheNames = (await caches.keys()).slice(0, 50);
+    }
+  } catch {
+    // Cache Storage unavailable.
+  }
+
+  const wasmUrls: string[] = [];
+  try {
+    for (const entry of performance.getEntriesByType('resource')) {
+      const name = entry.name;
+      if (/\.wasm(?:$|\?)/i.test(name) && wasmUrls.length < 20) {
+        const norm = normalizeScriptUrl(name, document.baseURI);
+        if (norm && !wasmUrls.includes(norm)) wasmUrls.push(norm);
+      }
+    }
+  } catch {
+    // Performance entries unavailable.
+  }
+
+  const workerWasmFindings = auditServiceWorkerRegistrations(serviceWorkers, cacheNames);
   const supplyChainFindings = auditSubresourceIntegrity(pageUrl, externalResources);
   const oauthFindings = auditOAuthPage(pageUrl);
   const htmlAudit = auditHtmlMetadata(rawComments, rawMetas);
@@ -309,6 +368,10 @@ async function collectClientAudit(pageUrl: string): Promise<void> {
     cookieFindings,
     supplyChainFindings,
     oauthFindings,
+    workerWasmFindings,
+    serviceWorkers,
+    cacheNames,
+    wasmUrls,
     externalResources,
     cookieNames: [...seenNames],
     htmlAudit,

@@ -28,6 +28,7 @@ import {
 import type { CustomRuleRecord } from '@/engine/rules';
 import {
   type ObservedApiEvent,
+  type ObservedWsEvent,
   observedEventsToEndpoints,
   type RuntimeDomEvent,
 } from '@/engine/runtime';
@@ -101,9 +102,10 @@ export interface ViewModel {
   /** Version snapshots and latest diff. */
   snapshots: SiteSnapshotRecord[];
   diff: SnapshotDiff | null;
-  /** Passive runtime API & opt-in DOM Guard events. */
+  /** Passive runtime API, opt-in DOM Guard & WebSocket events. */
   runtimeApi: ObservedApiEvent[];
   runtimeDom: RuntimeDomEvent[];
+  runtimeWs: ObservedWsEvent[];
   /** User-defined custom regex rules (ReDoS-validated). */
   customRules: CustomRuleRecord[];
   /** Persistent Bug Bounty triage statuses & notes keyed by finding ID. */
@@ -134,6 +136,7 @@ export function buildViewModel(
   snapshots: readonly SiteSnapshotRecord[] = [],
   runtimeApi: readonly ObservedApiEvent[] = [],
   runtimeDom: readonly RuntimeDomEvent[] = [],
+  runtimeWs: readonly ObservedWsEvent[] = [],
   customRules: readonly CustomRuleRecord[] = [],
   triageRecords: readonly TriageRecord[] = [],
 ): ViewModel {
@@ -275,6 +278,7 @@ export function buildViewModel(
     diff,
     runtimeApi: [...runtimeApi].sort((a, b) => b.lastSeen - a.lastSeen),
     runtimeDom: [...runtimeDom].sort((a, b) => b.lastSeen - a.lastSeen),
+    runtimeWs: [...runtimeWs].sort((a, b) => b.lastSeen - a.lastSeen),
     customRules: [...customRules].sort((a, b) => b.createdAt - a.createdAt),
     triageRecords: [...triageRecords].sort((a, b) => b.updatedAt - a.updatedAt),
     triageById: new Map(triageRecords.map((r) => [r.id, r])),

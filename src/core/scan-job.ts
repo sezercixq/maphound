@@ -30,6 +30,8 @@ export type ScriptScanResult =
 
 /** Locations kept per finding. */
 export const MAX_LOCATIONS = 25;
+/** Upper character bound for scanning very large (10+ MB) bundles without blowing worker RAM. */
+export const MAX_BUNDLE_SCAN_BYTES = 10 * 1024 * 1024;
 
 const KIND_ORDER: Record<FindingLocation['kind'], number> = {
   source: 2,
@@ -156,7 +158,9 @@ export async function scanScript(
     }
   }
 
-  const bundle = await blob.blob.text();
+  const rawBundleSlice =
+    blob.blob.size > MAX_BUNDLE_SCAN_BYTES ? blob.blob.slice(0, MAX_BUNDLE_SCAN_BYTES) : blob.blob;
+  const bundle = await rawBundleSlice.text();
   intelParts.push(
     analyzeSourceFile(
       bundle,

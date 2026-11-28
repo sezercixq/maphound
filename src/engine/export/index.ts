@@ -1,9 +1,26 @@
 export {
+  type AiContextInput,
+  buildAiContextBundle,
+  DEFAULT_LOCAL_LLM_CONFIG,
+  type LocalLlmConfig,
+  type LocalLlmResponse,
+  maskSensitiveText,
+  queryLocalLlm,
+  validateLocalLlmUrl,
+} from './ai-context';
+export {
   draftAuditReport,
   draftEndpointReport,
   draftSecretReport,
   draftSinkReport,
 } from './disclosure-draft';
+export {
+  buildNucleiTemplateYaml,
+  buildSessionHar,
+  type HarEntry,
+  type HarLog,
+  sessionHarJson,
+} from './nuclei-har';
 export {
   buildOpenApiSpec,
   type OpenApiDocument,

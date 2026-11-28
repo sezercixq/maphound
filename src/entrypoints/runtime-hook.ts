@@ -12,7 +12,7 @@ export default defineUnlistedScript(() => {
   let domGuardEnabled = false;
   let domHooksInstalled = false;
 
-  const emit = (kind: 'api' | 'dom', payload: Record<string, unknown>) => {
+  const emit = (kind: 'api' | 'dom' | 'ws', payload: Record<string, unknown>) => {
     try {
       window.postMessage({ __mhRuntime: true, kind, payload }, window.location.origin);
     } catch {
@@ -181,6 +181,57 @@ export default defineUnlistedScript(() => {
       };
     } catch {
       // Ignore locked eval.
+    }
+
+    try {
+      const OrigWebSocket = window.WebSocket;
+      if (typeof OrigWebSocket === 'function') {
+        const WrappedWebSocket = function (
+          this: WebSocket,
+          url: string | URL,
+          protocols?: string | string[],
+        ) {
+          const ws =
+            protocols !== undefined ? new OrigWebSocket(url, protocols) : new OrigWebSocket(url);
+          const subprotocols = Array.isArray(protocols)
+            ? protocols
+            : typeof protocols === 'string'
+              ? [protocols]
+              : [];
+          const wsUrl = String(url);
+          if (domGuardEnabled) {
+            emit('ws', { url: wsUrl, subprotocols, direction: 'open' });
+          }
+          const origSend = ws.send.bind(ws);
+          ws.send = (data: Parameters<WebSocket['send']>[0]) => {
+            if (domGuardEnabled && typeof data === 'string') {
+              emit('ws', {
+                url: wsUrl,
+                subprotocols,
+                direction: 'send',
+                payload: data.slice(0, 8_000),
+              });
+            }
+            return origSend(data);
+          };
+          ws.addEventListener('message', (ev) => {
+            if (domGuardEnabled && typeof ev.data === 'string') {
+              emit('ws', {
+                url: wsUrl,
+                subprotocols,
+                direction: 'receive',
+                payload: ev.data.slice(0, 8_000),
+              });
+            }
+          });
+          return ws;
+        } as unknown as typeof WebSocket;
+        WrappedWebSocket.prototype = OrigWebSocket.prototype;
+        Object.assign(WrappedWebSocket, OrigWebSocket);
+        window.WebSocket = WrappedWebSocket;
+      }
+    } catch {
+      // Ignore locked WebSocket constructor.
     }
   }
 });

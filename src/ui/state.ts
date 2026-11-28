@@ -16,7 +16,7 @@ import { getActiveTabOrigin } from '@/core/permissions';
 import { parseOrigin, siteForUrl } from '@/core/scope';
 import type { SiteSnapshotRecord } from '@/engine/diff';
 import type { CustomRuleRecord } from '@/engine/rules';
-import type { ObservedApiEvent, RuntimeDomEvent } from '@/engine/runtime';
+import type { ObservedApiEvent, ObservedWsEvent, RuntimeDomEvent } from '@/engine/runtime';
 import type { FileLoadTarget } from '@/engine/search/source-search';
 import {
   mergeWorkspaceState,
@@ -56,6 +56,7 @@ const audits = signal<AuditRecord[]>([]);
 const snapshots = signal<SiteSnapshotRecord[]>([]);
 const runtimeApi = signal<ObservedApiEvent[]>([]);
 const runtimeDom = signal<RuntimeDomEvent[]>([]);
+const runtimeWs = signal<ObservedWsEvent[]>([]);
 const customRules = signal<CustomRuleRecord[]>([]);
 const triage = signal<TriageRecord[]>([]);
 export const workspaceMode = signal<'page' | 'workspace'>('page');
@@ -94,6 +95,7 @@ export const view = computed(() =>
     snapshots.value,
     runtimeApi.value,
     runtimeDom.value,
+    runtimeWs.value,
     customRules.value,
     triage.value,
   ),
@@ -135,6 +137,7 @@ export async function refresh(): Promise<void> {
         siteSnapshots,
         siteRuntimeApi,
         siteRuntimeDom,
+        siteRuntimeWs,
       ] = await Promise.all([
         db.getAllFromIndex('jobs', 'by-origin', o),
         db.getAllFromIndex('scripts', 'by-origin', o),
@@ -146,6 +149,7 @@ export async function refresh(): Promise<void> {
         db.getAllFromIndex('snapshots', 'by-origin', o),
         db.getAllFromIndex('runtimeApi', 'by-origin', o),
         db.getAllFromIndex('runtimeDom', 'by-origin', o),
+        db.getAllFromIndex('runtimeWs', 'by-origin', o),
       ]);
       return {
         siteJobs,
@@ -158,6 +162,7 @@ export async function refresh(): Promise<void> {
         siteSnapshots,
         siteRuntimeApi,
         siteRuntimeDom,
+        siteRuntimeWs,
       };
     }),
   );
@@ -196,6 +201,7 @@ export async function refresh(): Promise<void> {
     snapshots.value = perOrigin.flatMap((x) => x.siteSnapshots);
     runtimeApi.value = merged ? merged.runtimeApi : [];
     runtimeDom.value = merged ? merged.runtimeDom : [];
+    runtimeWs.value = perOrigin.flatMap((x) => x.siteRuntimeWs);
     customRules.value = allCustomRules;
     triage.value = siteTriage;
     workspaceMeta.value = {

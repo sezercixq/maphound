@@ -1,8 +1,9 @@
 import { defineExtensionMessaging } from '@webext-core/messaging';
 import type { ClientAuditPayload, DiscoveryFilesRecord } from '@/engine/audit';
+import type { LocalLlmConfig, LocalLlmResponse } from '@/engine/export';
 import type { NextDataSummary } from '@/engine/intel';
 import type { CustomRuleRecord } from '@/engine/rules';
-import type { RuntimeDomKind } from '@/engine/runtime';
+import type { RuntimeDomKind, WsDirection } from '@/engine/runtime';
 import type { SafeCheckReport } from '@/engine/verify';
 import type { TriageRecord } from '@/engine/workspace';
 import type { MapAnalysisRequest, MapAnalysisResult } from './analyze';
@@ -59,6 +60,19 @@ export interface ProtocolMap {
     hasListener?: boolean;
     rawStack?: string;
   }) => void;
+  /** Opt-in Runtime Guard WebSocket frame event reported by the collector. */
+  'runtime:ws': (data: {
+    pageUrl: string;
+    url: string;
+    subprotocols: string[];
+    direction: WsDirection;
+    payload?: string;
+  }) => void;
+  /** Strictly localhost-only Local LLM query (Ollama / LM Studio). */
+  'ai:query-local-llm': (data: {
+    config: LocalLlmConfig;
+    contextMarkdown: string;
+  }) => LocalLlmResponse;
   /** Collector queries whether opt-in Runtime Guard is enabled for the active page. */
   'runtime:guard-status': (data: { pageUrl: string }) => { enabled: boolean };
   /** Custom Rules Studio CRUD (ReDoS-validated before saving). */

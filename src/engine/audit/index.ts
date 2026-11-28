@@ -60,3 +60,13 @@ export {
   type RobotsSummary,
   type SitemapSummary,
 } from './types';
+export {
+  auditServiceWorkerRegistrations,
+  auditServiceWorkerSource,
+  detectWorkerAndWasmRefs,
+  inspectWasmBinary,
+  MAX_WASM_INSPECT_BYTES,
+  type ServiceWorkerInfo,
+  type WasmInspectionResult,
+  type WorkerWasmAuditSummary,
+} from './worker-wasm-audit';

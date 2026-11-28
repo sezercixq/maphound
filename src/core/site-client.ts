@@ -1,3 +1,4 @@
+import type { LocalLlmConfig } from '@/engine/export';
 import type { CustomRuleRecord } from '@/engine/rules';
 import type { TriageRecord } from '@/engine/workspace';
 import type { Scope, SiteSettings } from './db';
@@ -68,6 +69,10 @@ export function saveTriageFromUi(record: TriageRecord) {
 
 export function deleteTriageFromUi(id: string) {
   return sendMessage('triage:delete', { id });
+}
+
+export function queryLocalLlmFromUi(config: LocalLlmConfig, contextMarkdown: string) {
+  return sendMessage('ai:query-local-llm', { config, contextMarkdown });
 }
 
 export type AllowOriginsResult = AddOriginsResult | { ok: false; reason: 'permission-denied' };

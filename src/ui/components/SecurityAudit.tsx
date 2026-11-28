@@ -1,6 +1,10 @@
 import { useSignal } from '@preact/signals';
-import type { AuditRecord, Severity } from '@/core/db';
-import { runSafeChecksFromUi } from '@/core/site-client';
+import type { AuditRecord, FindingRecord, Severity } from '@/core/db';
+import {
+  queryLocalLlmFromUi,
+  runSafeChecksFromUi,
+  updateSiteSettingsFromUi,
+} from '@/core/site-client';
 import type {
   AuditCategory,
   AuditFinding,
@@ -8,13 +12,24 @@ import type {
   StackHint,
   StackHintCategory,
 } from '@/engine/audit';
-import { draftAuditReport } from '@/engine/export';
+import {
+  buildAiContextBundle,
+  buildNucleiTemplateYaml,
+  DEFAULT_LOCAL_LLM_CONFIG,
+  draftAuditReport,
+  type LocalLlmConfig,
+  sessionHarJson,
+  validateLocalLlmUrl,
+} from '@/engine/export';
+import type { EndpointHit, SinkHit } from '@/engine/intel';
+import type { ObservedApiEvent } from '@/engine/runtime';
 import type { SafeCheckReport } from '@/engine/verify';
 import { filterByTriage, findingTriageId, type TriageRecord } from '@/engine/workspace';
+import { saveBlob } from '../export-client';
 import { AUDIT_CATEGORY_KEYS, SEVERITY_KEYS } from '../format';
 import { type MessageKey, t } from '../i18n';
 import { refresh } from '../state';
-import { Badge, CopyDraftButton, Section } from './primitives';
+import { Badge, CopyDraftButton, Section, Toggle } from './primitives';
 import { TriageBar, TriageSummaryBar } from './TriageControls';
 
 const STACK_CATEGORY_KEYS: Record<StackHintCategory, MessageKey> = {
@@ -66,6 +81,7 @@ const CATEGORIES: readonly AuditCategory[] = [
   'storage',
   'supply-chain',
   'oauth',
+  'worker-wasm',
 ];
 
 export function SecurityAuditView({
@@ -75,6 +91,11 @@ export function SecurityAuditView({
   stackHints = [],
   safeChecks,
   origin,
+  secretFindings = [],
+  sinks = [],
+  endpoints = [],
+  runtimeApi = [],
+  localLlm,
   triageRecords = [],
   triageById = new Map(),
 }: {
@@ -84,6 +105,11 @@ export function SecurityAuditView({
   stackHints?: readonly StackHint[];
   safeChecks?: SafeCheckReport;
   origin: string;
+  secretFindings?: readonly FindingRecord[];
+  sinks?: readonly SinkHit[];
+  endpoints?: readonly EndpointHit[];
+  runtimeApi?: readonly ObservedApiEvent[];
+  localLlm?: LocalLlmConfig;
   triageRecords?: readonly TriageRecord[];
   triageById?: ReadonlyMap<string, TriageRecord>;
 }) {
@@ -93,6 +119,67 @@ export function SecurityAuditView({
   const rawOpen = useSignal(false);
   const rawCopied = useSignal(false);
   const checkingSafe = useSignal(false);
+  const copiedTool = useSignal<string | null>(null);
+  const llmEndpoint = useSignal(localLlm?.endpoint ?? DEFAULT_LOCAL_LLM_CONFIG.endpoint);
+  const llmModel = useSignal(localLlm?.model ?? DEFAULT_LOCAL_LLM_CONFIG.model);
+  const llmBusy = useSignal(false);
+  const llmOutput = useSignal<string | null>(null);
+  const llmError = useSignal<string | null>(null);
+
+  const llmEnabled = Boolean(localLlm?.enabled);
+  const llmUrlCheck = validateLocalLlmUrl(llmEndpoint.value);
+
+  const saveLlmConfig = async (enabled: boolean) => {
+    const cfg: LocalLlmConfig = {
+      enabled,
+      endpoint: llmEndpoint.value.trim() || DEFAULT_LOCAL_LLM_CONFIG.endpoint,
+      model: llmModel.value.trim() || DEFAULT_LOCAL_LLM_CONFIG.model,
+    };
+    await updateSiteSettingsFromUi(origin, { localLlm: cfg });
+    await refresh();
+  };
+
+  const buildContextMd = () =>
+    buildAiContextBundle({
+      origin,
+      generator: 'MapHound 0.9.0',
+      exportedAt: new Date().toISOString(),
+      findings: secretFindings,
+      sinks,
+      audits,
+    });
+
+  const runLocalLlm = async () => {
+    llmError.value = null;
+    llmOutput.value = null;
+    if (!llmUrlCheck.ok) {
+      llmError.value = llmUrlCheck.reason;
+      return;
+    }
+    llmBusy.value = true;
+    try {
+      const res = await queryLocalLlmFromUi(
+        { enabled: true, endpoint: llmUrlCheck.url, model: llmModel.value.trim() || 'llama3.2' },
+        buildContextMd(),
+      );
+      if (res.ok && res.answer) llmOutput.value = res.answer;
+      else llmError.value = res.error ?? 'Local LLM error';
+    } finally {
+      llmBusy.value = false;
+    }
+  };
+
+  const copyText = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      copiedTool.value = key;
+      setTimeout(() => {
+        if (copiedTool.value === key) copiedTool.value = null;
+      }, 1600);
+    } catch {
+      // Clipboard needs focus.
+    }
+  };
 
   const runChecks = async () => {
     checkingSafe.value = true;
@@ -124,6 +211,170 @@ export function SecurityAuditView({
 
   return (
     <div class="space-y-4">
+      <Section title={t('aiBridgeTitle')}>
+        <div
+          data-testid="ai-bridge-section"
+          class="space-y-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5"
+        >
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              data-testid="copy-ai-context"
+              onClick={() => void copyText('ai', buildContextMd())}
+              class="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10.5px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+            >
+              {copiedTool.value === 'ai' ? t('copied') : t('aiCopyContextBtn')}
+            </button>
+            <button
+              type="button"
+              data-testid="copy-nuclei-yaml"
+              onClick={() =>
+                void copyText(
+                  'nuclei',
+                  buildNucleiTemplateYaml({
+                    origin,
+                    endpoints,
+                    audits,
+                    confirmedTriage: triageRecords,
+                    generator: 'MapHound 0.9.0',
+                  }),
+                )
+              }
+              class="rounded border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[10.5px] text-zinc-300 hover:bg-white/[0.08]"
+            >
+              {copiedTool.value === 'nuclei' ? t('copied') : t('exportNucleiBtn')}
+            </button>
+            <button
+              type="button"
+              data-testid="download-session-har"
+              onClick={() => {
+                const har = sessionHarJson({
+                  origin,
+                  endpoints,
+                  observedApi: runtimeApi,
+                  version: '0.9.0',
+                });
+                saveBlob(new Blob([har], { type: 'application/json' }), 'session.har');
+              }}
+              class="rounded border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[10.5px] text-zinc-300 hover:bg-white/[0.08]"
+            >
+              {t('exportHarBtn')}
+            </button>
+          </div>
+
+          <Toggle
+            testId="local-llm-toggle"
+            checked={llmEnabled}
+            onChange={(checked) => void saveLlmConfig(checked)}
+            label={t('localLlmLabel')}
+            hint={t('localLlmHint')}
+          />
+
+          {llmEnabled && (
+            <div class="space-y-1.5 border-t border-white/[0.05] pt-2">
+              <div class="flex gap-1.5">
+                <input
+                  type="text"
+                  data-testid="local-llm-url"
+                  value={llmEndpoint.value}
+                  onInput={(e) => {
+                    llmEndpoint.value = e.currentTarget.value;
+                  }}
+                  placeholder="http://127.0.0.1:11434"
+                  class="min-w-0 flex-1 rounded border border-white/[0.08] bg-black/40 px-2 py-1 font-mono text-[10.5px] text-zinc-200 outline-none focus:border-emerald-500/40"
+                />
+                <input
+                  type="text"
+                  data-testid="local-llm-model"
+                  value={llmModel.value}
+                  onInput={(e) => {
+                    llmModel.value = e.currentTarget.value;
+                  }}
+                  placeholder="llama3.2"
+                  class="w-24 rounded border border-white/[0.08] bg-black/40 px-2 py-1 font-mono text-[10.5px] text-zinc-200 outline-none focus:border-emerald-500/40"
+                />
+              </div>
+              {!llmUrlCheck.ok && (
+                <p data-testid="local-llm-url-error" class="text-[10px] text-red-300">
+                  {llmUrlCheck.reason}
+                </p>
+              )}
+              <button
+                type="button"
+                data-testid="local-llm-run"
+                disabled={!llmUrlCheck.ok || llmBusy.value}
+                onClick={() => void runLocalLlm()}
+                class="w-full rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
+              >
+                {llmBusy.value ? t('localLlmRunning') : t('localLlmRunBtn')}
+              </button>
+              {llmError.value && <p class="text-[10px] text-red-300">{llmError.value}</p>}
+              {llmOutput.value && (
+                <pre
+                  data-testid="local-llm-output"
+                  class="max-h-48 overflow-auto rounded bg-black/40 p-2 font-mono text-[10px] whitespace-pre-wrap text-zinc-200"
+                >
+                  {llmOutput.value}
+                </pre>
+              )}
+            </div>
+          )}
+        </div>
+      </Section>
+
+      {currentAudit?.workerWasm && (
+        <Section title={t('workerWasmTitle')}>
+          <div
+            data-testid="worker-wasm-section"
+            class="space-y-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5 text-[11px]"
+          >
+            {currentAudit.workerWasm.serviceWorkers.length > 0 && (
+              <div class="space-y-1">
+                <p class="text-[10px] font-semibold tracking-wide text-zinc-400 uppercase">
+                  Service Workers ({currentAudit.workerWasm.serviceWorkers.length})
+                </p>
+                {currentAudit.workerWasm.serviceWorkers.map((sw) => (
+                  <p key={sw.scriptUrl} class="truncate font-mono text-[10px] text-zinc-200">
+                    {sw.scriptUrl} <span class="text-zinc-500">({sw.scope})</span>
+                  </p>
+                ))}
+              </div>
+            )}
+            {currentAudit.workerWasm.caches.length > 0 && (
+              <div class="flex flex-wrap gap-1">
+                {currentAudit.workerWasm.caches.map((c) => (
+                  <Badge key={c} tone="neutral">
+                    Cache: {c}
+                  </Badge>
+                ))}
+              </div>
+            )}
+            {currentAudit.workerWasm.wasmModules.map((w) => (
+              <div
+                key={w.url}
+                data-testid="wasm-module-card"
+                class="space-y-1 rounded border border-white/[0.05] bg-black/25 p-2"
+              >
+                <p class="truncate font-mono text-[10.5px] font-medium text-cyan-300">{w.url}</p>
+                <p class="font-mono text-[9.5px] text-zinc-400">
+                  Imports: {w.imports.length} · Exports: {w.exports.length} · URLs: {w.urls.length}
+                </p>
+                {w.exports.length > 0 && (
+                  <p class="truncate font-mono text-[9.5px] text-zinc-300">
+                    Exports: {w.exports.slice(0, 8).join(', ')}
+                  </p>
+                )}
+                {w.urls.length > 0 && (
+                  <p class="truncate font-mono text-[9.5px] text-amber-300">
+                    URLs: {w.urls.slice(0, 4).join(', ')}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
       <Section title={t('safeChecksTitle')}>
         <div
           data-testid="safe-checks-section"

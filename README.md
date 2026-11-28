@@ -64,6 +64,11 @@ you export everything as a ZIP. No server, no account, no telemetry.
   outdated JS libraries / web skimmer patterns and OAuth/OIDC/SAML client flows offline, triage
   findings with persistent false-positive suppression, and export HackerOne/Bugcrowd reports
   (`TRIAGE_REPORT.md`).
+- **SW/Worker/WASM Audit, WebSocket Observer, Local LLM & HAR/Nuclei Bridges (`v0.9.0`).** Inspect
+  Service Worker scopes/caches/handlers and `.wasm` import/export/string metadata locally, observe
+  JSON-RPC / Socket.IO / GraphQL WebSocket frames under opt-in Runtime Guard, copy masked AI audit
+  context bundles (`CONTEXT_BUNDLE.md`) or query a strictly `127.0.0.1`/`localhost` Ollama/LM Studio
+  model, and export passive `nuclei-template.yaml` + Burp/ZAP `session.har` (HAR 1.2).
 - **Snapshot & Diff tracking.** Compares deployments and rescans across files, endpoints, routes,
   secrets and code sinks (`DIFF.md`).
 - **Source-to-Sink taint flow, AuthZ/IDOR & crypto/JWT auditing.** Tracks untrusted browser inputs

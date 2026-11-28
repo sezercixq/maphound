@@ -916,5 +916,44 @@
   },
   "triageHideDismissed": {
     "message": "Hide dismissed ($1)"
+  },
+  "sinkCatWorkerWasm": {
+    "message": "Worker / WASM"
+  },
+  "auditCatWorkerWasm": {
+    "message": "Worker / WASM"
+  },
+  "wsFramesTitle": {
+    "message": "WebSocket Frames ($1)"
+  },
+  "wsUnauthRisk": {
+    "message": "No Auth Field"
+  },
+  "workerWasmTitle": {
+    "message": "Service Workers & WebAssembly"
+  },
+  "aiBridgeTitle": {
+    "message": "AI Audit Context & Export Bridges"
+  },
+  "aiCopyContextBtn": {
+    "message": "Copy AI Context"
+  },
+  "exportNucleiBtn": {
+    "message": "Copy Nuclei YAML"
+  },
+  "exportHarBtn": {
+    "message": "Export HAR 1.2"
+  },
+  "localLlmLabel": {
+    "message": "Local LLM Bridge (Ollama / LM Studio)"
+  },
+  "localLlmHint": {
+    "message": "Off by default. Sends masked findings only to 127.0.0.1 / localhost."
+  },
+  "localLlmRunBtn": {
+    "message": "Analyze with Local LLM"
+  },
+  "localLlmRunning": {
+    "message": "Querying local model…"
   }
 }

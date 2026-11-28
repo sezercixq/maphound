@@ -342,6 +342,50 @@ export function startServer(): Promise<TestServer> {
             '',
           ].join('\n'),
         );
+      case '/v090.html':
+        return html(
+          [
+            '<script src="/v090-app.js"></script>',
+            '<script>',
+            'fetch("/v090.wasm").catch(() => {});',
+            '</script>',
+          ].join('\n'),
+        );
+      case '/v090-app.js':
+        return js(
+          ['const w = new Worker("/v090-worker.js");', 'console.log(w, "/v090.wasm");', ''].join(
+            '\n',
+          ),
+        );
+      case '/v090-worker.js':
+        return js('self.onmessage = () => {};\n');
+      case '/v090.wasm': {
+        const enc = (s: string) => [s.length, ...[...s].map((c) => c.charCodeAt(0))];
+        const imp = [1, ...enc('env'), ...enc('log'), 0x00, 0x00];
+        const exp = [1, ...enc('checkAuth'), 0x00, 0x00];
+        const urlStr = 'https://internal.wasm.test/api/v2/secret-check';
+        const custom = [0x00, urlStr.length, ...[...urlStr].map((c) => c.charCodeAt(0))];
+        const bytes = Buffer.from([
+          0x00,
+          0x61,
+          0x73,
+          0x6d,
+          0x01,
+          0x00,
+          0x00,
+          0x00,
+          0x02,
+          imp.length,
+          ...imp,
+          0x07,
+          exp.length,
+          ...exp,
+          ...custom,
+        ]);
+        res.writeHead(200, { 'Content-Type': 'application/wasm' });
+        res.end(bytes);
+        return;
+      }
       case '/api/v1/live-orders':
         return send('application/json', JSON.stringify({ status: 'created', receiptId: 'r-7' }));
       case '/graphql':

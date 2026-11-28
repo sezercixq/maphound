@@ -153,6 +153,7 @@ export const SINK_CATEGORY_KEYS: Record<SinkCategory, MessageKey> = {
   crypto: 'sinkCatCrypto',
   'supply-chain': 'sinkCatSupplyChain',
   oauth: 'sinkCatOauth',
+  'worker-wasm': 'sinkCatWorkerWasm',
   framework: 'sinkCatFramework',
 };
 
@@ -186,4 +187,5 @@ export const AUDIT_CATEGORY_KEYS: Record<AuditCategory, MessageKey> = {
   storage: 'auditCatStorage',
   'supply-chain': 'auditCatSupplyChain',
   oauth: 'auditCatOauth',
+  'worker-wasm': 'auditCatWorkerWasm',
 };

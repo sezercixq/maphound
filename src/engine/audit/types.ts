@@ -1,4 +1,10 @@
-export type AuditCategory = 'headers' | 'cookie' | 'storage' | 'supply-chain' | 'oauth';
+export type AuditCategory =
+  | 'headers'
+  | 'cookie'
+  | 'storage'
+  | 'supply-chain'
+  | 'oauth'
+  | 'worker-wasm';
 export type AuditSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 
 export const AUDIT_SEVERITY_ORDER: Record<AuditSeverity, number> = {
@@ -95,9 +101,13 @@ export interface ClientAuditPayload {
   pageUrl: string;
   storageFindings: AuditFinding[];
   cookieFindings: AuditFinding[];
-  /** Client-side SRI / Supply Chain and OAuth URL/fragment audit findings. */
+  /** Client-side SRI / Supply Chain, OAuth, and SW/Worker/WASM audit findings. */
   supplyChainFindings?: AuditFinding[];
   oauthFindings?: AuditFinding[];
+  workerWasmFindings?: AuditFinding[];
+  serviceWorkers?: Array<{ scriptUrl: string; scope: string; state?: string }>;
+  cacheNames?: string[];
+  wasmUrls?: string[];
   /** External <script> and <link rel="stylesheet"> tags captured for SRI auditing. */
   externalResources?: ExternalResourceTag[];
   /** Cookie names only (never values), for passive backend stack fingerprinting. */

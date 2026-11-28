@@ -35,6 +35,7 @@ describe('schema', () => {
         'pages',
         'runtimeApi',
         'runtimeDom',
+        'runtimeWs',
         'scripts',
         'sites',
         'snapshots',

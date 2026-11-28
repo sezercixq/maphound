@@ -323,6 +323,7 @@ export function App() {
               sinks={model.intel.sinks}
               pages={model.pages}
               runtimeDom={model.runtimeDom}
+              runtimeWs={model.runtimeWs}
               runtimeGuard={Boolean(enabled.settings.runtimeGuard)}
               origin={enabled.origin}
               triageRecords={model.triageRecords}
@@ -347,6 +348,11 @@ export function App() {
               stackHints={model.stackHints}
               safeChecks={enabled.safeChecks}
               origin={enabled.origin}
+              secretFindings={model.findings}
+              sinks={model.intel.sinks}
+              endpoints={model.intel.endpoints}
+              runtimeApi={model.runtimeApi}
+              localLlm={enabled.settings.localLlm}
               triageRecords={model.triageRecords}
               triageById={model.triageById}
             />

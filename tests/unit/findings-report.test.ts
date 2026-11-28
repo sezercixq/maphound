@@ -127,13 +127,16 @@ describe('findings report', () => {
     expect(Object.keys(files).sort()).toEqual([
       'ARCHITECTURE.md',
       'AUDIT.md',
+      'CONTEXT_BUNDLE.md',
       'ENDPOINTS.md',
       'FINDINGS.md',
       'OSINT.md',
       'findings.json',
       'manifest.json',
+      'nuclei-template.yaml',
       'openapi.json',
       'results.sarif',
+      'session.har',
     ]);
     expect(JSON.parse(strFromU8(files['findings.json'] as Uint8Array)).findings[0].secret).toBe(
       SECRET,

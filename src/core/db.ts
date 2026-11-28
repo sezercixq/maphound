@@ -5,8 +5,10 @@ import type {
   HeaderMatrixEntry,
   HtmlAuditSummary,
   RawHeaderEntry,
+  WorkerWasmAuditSummary,
 } from '@/engine/audit';
 import type { SiteSnapshotRecord } from '@/engine/diff';
+import type { LocalLlmConfig } from '@/engine/export';
 import type {
   CommentHit,
   EndpointHit,
@@ -17,13 +19,13 @@ import type {
   SinkHit,
 } from '@/engine/intel';
 import type { CustomRuleRecord } from '@/engine/rules';
-import type { ObservedApiEvent, RuntimeDomEvent } from '@/engine/runtime';
+import type { ObservedApiEvent, ObservedWsEvent, RuntimeDomEvent } from '@/engine/runtime';
 import type { SafeCheckReport } from '@/engine/verify';
 import type { TriageRecord, TriageStatus } from '@/engine/workspace';
 
 export const DB_NAME = 'maphound';
-/** v6: `triage` store for persistent Bug Bounty triage statuses and researcher notes. */
-export const DB_VERSION = 6;
+/** v7: `runtimeWs` store for passive WebSocket frame observation under Runtime Guard. */
+export const DB_VERSION = 7;
 
 export type Scope = 'origin' | 'subdomains';
 export type JobState =
@@ -55,8 +57,10 @@ export interface SiteSettings {
   aggressiveMapProbing: boolean;
   /** Send cookies when fetching same-origin assets. Off by default. */
   useCredentials: boolean;
-  /** Opt-in Runtime Guard for live postMessage & DOM sink monitoring. Off by default. */
+  /** Opt-in Runtime Guard for live postMessage, DOM sink & WebSocket monitoring. Off by default. */
   runtimeGuard?: boolean;
+  /** Opt-in Local LLM bridge (strictly 127.0.0.1 / localhost). Off by default. */
+  localLlm?: LocalLlmConfig;
 }
 
 export interface SiteRecord {
@@ -216,6 +220,8 @@ export interface AuditRecord {
   cookieNames?: string[];
   /** Flagged HTML DOM comments and metadata tags from the page. */
   htmlAudit?: HtmlAuditSummary;
+  /** Service Worker, Web Worker, Cache Storage & WebAssembly surface inspection summary. */
+  workerWasm?: WorkerWasmAuditSummary;
   storageKeysChecked: number;
   cookiesChecked: number;
   updatedAt: number;
@@ -304,6 +310,11 @@ export interface MaphoundDB extends DBSchema {
     value: RuntimeDomEvent;
     indexes: { 'by-origin': string };
   };
+  runtimeWs: {
+    key: string;
+    value: ObservedWsEvent;
+    indexes: { 'by-origin': string };
+  };
   triage: {
     key: string;
     value: TriageRecord;
@@ -378,6 +389,10 @@ export function openMaphoundDb(name: string = DB_NAME): Promise<MaphoundHandle> 
         triage.createIndex('by-origin', 'origin');
         triage.createIndex('by-domain', 'domain');
         triage.createIndex('by-status', 'status');
+      }
+      if (oldVersion < 7) {
+        const runtimeWs = db.createObjectStore('runtimeWs', { keyPath: 'id' });
+        runtimeWs.createIndex('by-origin', 'origin');
       }
     },
   });

@@ -57,6 +57,12 @@ const SINK_IMPACT: Record<SinkCategory, { impact: string; remediation: string }>
     remediation:
       'Use Authorization Code Flow with PKCE (S256), enforce random state/nonce parameters, and validate exact redirect_uri values server-side.',
   },
+  'worker-wasm': {
+    impact:
+      'Service Workers with broad scopes, sensitive API caching, or unvalidated message handlers — as well as exposed WebAssembly symbols/URLs — expand the client-side attack surface.',
+    remediation:
+      'Validate event.origin in Service Worker message listeners, avoid caching authenticated API responses, and strip debug paths/internal URLs from production WASM builds.',
+  },
   framework: {
     impact:
       'Bypassing framework template escaping or exposing hydration state increases client-side XSS and data-exposure risk.',

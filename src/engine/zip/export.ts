@@ -16,7 +16,13 @@ import {
   stackHintsMarkdownLines,
 } from '@/engine/audit';
 import { diffMarkdown, diffSnapshots, type SiteSnapshotRecord } from '@/engine/diff';
-import { openApiJson, sarifJson } from '@/engine/export';
+import {
+  buildAiContextBundle,
+  buildNucleiTemplateYaml,
+  openApiJson,
+  sarifJson,
+  sessionHarJson,
+} from '@/engine/export';
 import { architectureMarkdown, buildArchitectureGraph, osintMarkdown } from '@/engine/intel';
 import type { ObservedApiEvent, RuntimeDomEvent } from '@/engine/runtime';
 import { parseSourceMap, rebuildSourceTree } from '@/engine/sourcemap';
@@ -334,6 +340,43 @@ export async function exportSourceZip(
         auditFindings: allAuditFindings,
         origin: source.site.origin,
         version: toolVersion,
+      }),
+    ),
+  );
+  add(
+    'CONTEXT_BUNDLE.md',
+    encoder.encode(
+      buildAiContextBundle({
+        origin: source.site.origin,
+        generator: options.generator,
+        exportedAt: now.toISOString(),
+        findings: source.findings ?? [],
+        sinks: mergedIntel.sinks,
+        audits: source.audits ?? [],
+      }),
+    ),
+  );
+  add(
+    'nuclei-template.yaml',
+    encoder.encode(
+      buildNucleiTemplateYaml({
+        origin: source.site.origin,
+        endpoints: mergedIntel.endpoints,
+        audits: source.audits ?? [],
+        confirmedTriage,
+        generator: options.generator,
+      }),
+    ),
+  );
+  add(
+    'session.har',
+    encoder.encode(
+      sessionHarJson({
+        origin: source.site.origin,
+        endpoints: mergedIntel.endpoints,
+        observedApi: source.runtimeApi,
+        version: toolVersion,
+        exportedAt: now.toISOString(),
       }),
     ),
   );

@@ -100,6 +100,7 @@ const SINK_CWE: Record<SinkCategory, string[]> = {
     'external/cwe/cwe-1104',
   ],
   oauth: ['security', 'oauth', 'external/cwe/cwe-352', 'external/cwe/cwe-601'],
+  'worker-wasm': ['security', 'worker', 'wasm', 'external/cwe/cwe-346', 'external/cwe/cwe-524'],
   framework: ['security', 'external/cwe/cwe-79'],
 };
 

@@ -96,13 +96,16 @@ test('side panel enables a site, lists results live and exports a safe ZIP', asy
     [
       'ARCHITECTURE.md',
       'AUDIT.md',
+      'CONTEXT_BUNDLE.md',
       'ENDPOINTS.md',
       'FINDINGS.md',
       'OSINT.md',
       'findings.json',
       'manifest.json',
+      'nuclei-template.yaml',
       'openapi.json',
       'results.sarif',
+      'session.har',
       ...['app.js', 'chunk.js', 'lazy.mjs'].flatMap((script) => [
         `source/${host}/${script}/_vendor/lib/index.js`,
         `source/${host}/${script}/src/evil/escape.txt`,
