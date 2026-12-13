@@ -63,7 +63,7 @@ export function Workbench() {
         <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
           <div class="flex items-center gap-2">
             <span class="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-300">
-              v1.3.0
+              v1.3.1
             </span>
             <h1 class="text-[16px] font-semibold tracking-tight text-zinc-100">
               MapHound Security Workbench

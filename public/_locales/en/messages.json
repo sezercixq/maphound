@@ -1041,7 +1041,7 @@
     "message": "Send Unauthenticated"
   },
   "repeaterSecondTokenPlaceholder": {
-    "message": "2nd test token (optional)…"
+    "message": "2nd test token, or \"Cookie: name=value\" (optional)…"
   },
   "repeaterSendSecondSession": {
     "message": "Send 2nd Session"

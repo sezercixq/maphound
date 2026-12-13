@@ -2,7 +2,7 @@
 
 <img src="docs/assets/logo.svg" width="84" alt="MapHound logo">
 
-# MapHound `v1.3.0`
+# MapHound `v1.3.1`
 
 **Local-first browser security workbench: static deobfuscation, source map recovery, interactive SVG Topology Map, Attack Graph correlation, Mini Repeater & BOLA matrix — 100% inside your browser.**
 
@@ -92,9 +92,9 @@ Every exported ZIP archive (`maphound-<host>-<date>.zip`) contains rebuilt sourc
 
 ### Install from GitHub Releases (30 Seconds — No Store Required)
 
-[![Download maphound-1.3.0-chrome.zip](https://img.shields.io/badge/GitHub%20Releases-Download%20maphound--1.3.0--chrome.zip-10b981?style=for-the-badge&logo=github)](https://github.com/sezercixq/maphound/releases/latest)
+[![Download maphound-1.3.1-chrome.zip](https://img.shields.io/badge/GitHub%20Releases-Download%20maphound--1.3.1--chrome.zip-10b981?style=for-the-badge&logo=github)](https://github.com/sezercixq/maphound/releases/latest)
 
-1. **Download & Extract:** Grab `maphound-1.3.0-chrome.zip` from [GitHub Releases](https://github.com/sezercixq/maphound/releases/latest) and unzip it locally.
+1. **Download & Extract:** Grab `maphound-1.3.1-chrome.zip` from [GitHub Releases](https://github.com/sezercixq/maphound/releases/latest) and unzip it locally.
 2. **Load Unpacked in Chrome:** Open `chrome://extensions` → toggle **Developer mode** (top right) → click **Load unpacked** → select the extracted folder.
 3. **Start Auditing:** Pin **MapHound**, click the toolbar icon to open the Side Panel (or launch the full-page **Workbench**), and click **Enable** on an authorized target origin.
 
@@ -103,7 +103,7 @@ Every exported ZIP archive (`maphound-<host>-<date>.zip`) contains rebuilt sourc
 ```bash
 pnpm install
 pnpm build       # produces .output/chrome-mv3
-pnpm zip         # produces .output/maphound-1.3.0-chrome.zip
+pnpm zip         # produces .output/maphound-1.3.1-chrome.zip
 ```
 
 ### Verify Locally

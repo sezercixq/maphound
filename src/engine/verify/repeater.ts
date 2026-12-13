@@ -419,18 +419,25 @@ export function stripAuthHeaders(headers: Record<string, string>): Record<string
   return cleaned;
 }
 
-/** Apply a user-supplied second test account token for two-session BOLA/IDOR comparison. */
+/**
+ * Apply a user-supplied second test account credential for two-session BOLA/IDOR comparison.
+ * Accepts a bearer/API token by default, or a raw session Cookie header when prefixed with
+ * "Cookie: " (e.g. "Cookie: sessionid=abc123") — many apps key authz off the session cookie,
+ * not an Authorization header, so token-only replay missed those.
+ */
 export function applySecondSessionToken(
   headers: Record<string, string>,
   token: string,
 ): Record<string, string> {
   const next = stripAuthHeaders(headers);
   const trimmed = token.trim();
-  if (trimmed) {
-    next.Authorization = /^(?:Bearer|Token|Basic)\s+/i.test(trimmed)
-      ? trimmed
-      : `Bearer ${trimmed}`;
+  if (!trimmed) return next;
+  const cookieValue = /^cookie:\s*(.+)$/i.exec(trimmed)?.[1];
+  if (cookieValue) {
+    next.Cookie = cookieValue;
+    return next;
   }
+  next.Authorization = /^(?:Bearer|Token|Basic)\s+/i.test(trimmed) ? trimmed : `Bearer ${trimmed}`;
   return next;
 }
 
@@ -500,6 +507,46 @@ export function assessBolaComparison(
     probeStatus: probe.status,
     sharedJsonKeys,
   };
+}
+
+/**
+ * declarativeNetRequest session rule that overrides the "Cookie" header for one exact URL.
+ * Chrome's fetch() silently drops a user-set Cookie header (a forbidden header name), so a
+ * second-session cookie from the AuthZ Replayer must be injected this way instead.
+ */
+export interface CookieOverrideRule {
+  id: number;
+  priority: 1;
+  condition: { urlFilter: string; resourceTypes: ['xmlhttprequest'] };
+  action: {
+    type: 'modifyHeaders';
+    requestHeaders: [{ header: 'Cookie'; operation: 'set'; value: string }];
+  };
+}
+
+/** Build a rule scoped to exactly `url` (anchored both ends) so the cookie never leaks elsewhere. */
+export function buildCookieOverrideRule(
+  url: string,
+  cookie: string,
+  ruleId: number,
+): CookieOverrideRule {
+  return {
+    id: ruleId,
+    priority: 1,
+    condition: { urlFilter: `|${url}|`, resourceTypes: ['xmlhttprequest'] },
+    action: {
+      type: 'modifyHeaders',
+      requestHeaders: [{ header: 'Cookie', operation: 'set', value: cookie }],
+    },
+  };
+}
+
+/** Remove any Cookie header before the real fetch, since the DNR rule supplies it instead. */
+export function stripCookieHeader(headers: Record<string, string>): Record<string, string> {
+  const next = { ...headers };
+  delete next.Cookie;
+  delete next.cookie;
+  return next;
 }
 
 export const MAX_SWEEP_TARGETS = 25;

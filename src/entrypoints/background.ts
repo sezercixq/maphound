@@ -43,7 +43,13 @@ import {
   mergeObservedWsEvent,
   mergeRuntimeDomEvent,
 } from '@/engine/runtime';
-import { runSafeVerificationChecks, sendRepeaterRequest } from '@/engine/verify';
+import {
+  buildCookieOverrideRule,
+  type RepeaterRequest,
+  runSafeVerificationChecks,
+  sendRepeaterRequest,
+  stripCookieHeader,
+} from '@/engine/verify';
 
 /** Background to offscreen to worker round trip. */
 export async function pingPipeline(text: string): Promise<PingResult> {
@@ -96,6 +102,31 @@ const fetcher = new Fetcher({
 async function resume(): Promise<void> {
   await resumeJobs();
   await Promise.all([fetcher.pump(), processor.pump()]);
+}
+
+let dnrRuleId = 800_000;
+
+/**
+ * A second-session cookie from the AuthZ Replayer / Mini Repeater needs a real "Cookie" header,
+ * which fetch() cannot set directly. Route that one request through a single-use
+ * declarativeNetRequest session rule, scoped to the exact URL, then remove the rule right away.
+ */
+async function sendRepeaterRequestWithCookieOverride(
+  request: RepeaterRequest,
+): ReturnType<typeof sendRepeaterRequest> {
+  const cookie = request.headers.Cookie ?? request.headers.cookie;
+  if (!cookie) return sendRepeaterRequest(request);
+
+  const ruleId = (dnrRuleId = dnrRuleId >= 899_999 ? 800_000 : dnrRuleId + 1);
+  try {
+    await browser.declarativeNetRequest.updateSessionRules({
+      addRules: [buildCookieOverrideRule(request.url, cookie, ruleId)],
+      removeRuleIds: [ruleId],
+    });
+    return await sendRepeaterRequest({ ...request, headers: stripCookieHeader(request.headers) });
+  } finally {
+    await browser.declarativeNetRequest.updateSessionRules({ removeRuleIds: [ruleId] });
+  }
 }
 
 export default defineBackground(() => {
@@ -484,7 +515,7 @@ export default defineBackground(() => {
         error: 'Site is not enabled.',
       };
     }
-    return sendRepeaterRequest(data.request);
+    return sendRepeaterRequestWithCookieOverride(data.request);
   });
 
   onMessage('rules:save', async ({ data }) => {

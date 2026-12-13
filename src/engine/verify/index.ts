@@ -7,7 +7,9 @@ export {
   applySecondSessionToken,
   assessBolaComparison,
   type BolaAssessment,
+  buildCookieOverrideRule,
   buildRepeaterSuggestions,
+  type CookieOverrideRule,
   diffRepeaterResponses,
   type JsonKeyDiff,
   MAX_REPEATER_BODY_CHARS,
@@ -22,6 +24,7 @@ export {
   selectSweepTargets,
   sendRepeaterRequest,
   stripAuthHeaders,
+  stripCookieHeader,
   validateRepeaterUrl,
 } from './repeater';
 export {

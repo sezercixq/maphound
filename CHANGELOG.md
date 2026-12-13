@@ -3,6 +3,19 @@
 All notable changes to MapHound. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-13
+
+### Changed
+
+- **AuthZ Replayer: second-session testing now supports session cookies, not just bearer tokens.**
+  The Mini Repeater's second-account field (`applySecondSessionToken`) accepted only an
+  Authorization-style token, so apps that key authorization off a session cookie instead couldn't
+  be tested for BOLA/IDOR with a second account. Prefix the field with `Cookie: ` (e.g.
+  `Cookie: sessionid=abc123`) to replay with a raw cookie instead. Chrome's `fetch()` forbids
+  setting a `Cookie` header directly, so the request is routed through a single-use
+  `declarativeNetRequest` session rule scoped to the exact URL (new `declarativeNetRequestWithHostAccess`
+  permission), which is removed immediately after the request completes.
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

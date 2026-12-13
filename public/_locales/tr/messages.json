@@ -1041,7 +1041,7 @@
     "message": "Kimliksiz Gönder"
   },
   "repeaterSecondTokenPlaceholder": {
-    "message": "2. test token'ı (isteğe bağlı)…"
+    "message": "2. test token'ı veya \"Cookie: ad=değer\" (isteğe bağlı)…"
   },
   "repeaterSendSecondSession": {
     "message": "2. Oturumla Gönder"

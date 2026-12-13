@@ -1,6 +1,6 @@
 {
   "name": "maphound",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "description": "Passive source map and bundle secret scanner. Everything stays local.",
   "license": "MIT",

@@ -12,7 +12,14 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     minimum_chrome_version: '116',
-    permissions: ['sidePanel', 'offscreen', 'scripting', 'alarms', 'activeTab'],
+    permissions: [
+      'sidePanel',
+      'offscreen',
+      'scripting',
+      'alarms',
+      'activeTab',
+      'declarativeNetRequestWithHostAccess',
+    ],
     optional_host_permissions: ['https://*/*', 'http://*/*'],
     // E2E builds pre-grant the local test hosts, since a headless test cannot click the prompt.
     // The site itself and each third-party origin are still enabled and allowed through the UI.
