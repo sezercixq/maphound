@@ -62,7 +62,7 @@ export const ENDPOINT_CONTEXT_BEFORE =
 /** `path: '/x'`, `path="/x"`, `path={'/x'}` right before a string. */
 export const ROUTE_DEFINITION_BEFORE = /\bpath\s{0,4}[:=]\s{0,4}\{?\s{0,4}$/;
 /** JSX `<Route ... path="/x"` before a string. */
-export const ROUTE_JSX_BEFORE = /<Route\b[^>]{0,120}$/;
+export const ROUTE_JSX_BEFORE = /<Route\b[^<>]{0,120}$/;
 /** Keys that accompany a router path definition, looked for shortly after it. */
 export const ROUTE_COMPANION =
   /\b(?:component|components|element|loadChildren|loadComponent|children|redirectTo|lazy|Component|errorElement|loader|meta|beforeEnter)\s{0,4}[:=]/;
