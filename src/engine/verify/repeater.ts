@@ -501,3 +501,65 @@ export function assessBolaComparison(
     sharedJsonKeys,
   };
 }
+
+export const MAX_SWEEP_TARGETS = 25;
+/** GET endpoints that look like they change state are never replayed automatically. */
+const STATE_CHANGING_PATH =
+  /log-?out|sign-?out|delete|remove|destroy|revoke|unsubscribe|cancel|disable|deactivate|reset/i;
+
+/** Extracted GET endpoints that are safe to replay without the user choosing each one. */
+export function selectSweepTargets(suggestions: readonly RepeaterSuggestion[]): string[] {
+  const paths = suggestions
+    .filter((s) => s.category === 'extracted' && s.method === 'GET')
+    .map((s) => s.path)
+    .filter((path) => !path.includes('{') && !path.includes('/:'))
+    .filter((path) => !STATE_CHANGING_PATH.test(path));
+  return [...new Set(paths)].slice(0, MAX_SWEEP_TARGETS);
+}
+
+export interface SweepResult {
+  path: string;
+  assessment: BolaAssessment;
+}
+
+/**
+ * Replay each path with the user's cookies, then without any authentication (and with the
+ * second test account's token when given). One request at a time. Only paths whose
+ * authenticated baseline succeeds are compared.
+ */
+export async function runAuthzSweep(input: {
+  origin: string;
+  paths: readonly string[];
+  headers: Record<string, string>;
+  secondToken: string;
+  send: (request: RepeaterRequest) => Promise<RepeaterResponse>;
+  onResult: (result: SweepResult) => void;
+}): Promise<void> {
+  const request = (url: string, headers: Record<string, string>, includeCredentials: boolean) =>
+    input.send({
+      allowedOrigin: input.origin,
+      url,
+      method: 'GET',
+      headers,
+      includeCredentials,
+    });
+  for (const path of input.paths) {
+    const baseline = await request(path, input.headers, true);
+    if (baseline.status < 200 || baseline.status >= 300) continue;
+    const unauth = await request(path, stripAuthHeaders(input.headers), false);
+    input.onResult({
+      path,
+      assessment: assessBolaComparison(baseline, unauth, 'unauthenticated'),
+    });
+    if (!input.secondToken.trim()) continue;
+    const second = await request(
+      path,
+      applySecondSessionToken(input.headers, input.secondToken),
+      false,
+    );
+    input.onResult({
+      path,
+      assessment: assessBolaComparison(baseline, second, 'second-session'),
+    });
+  }
+}

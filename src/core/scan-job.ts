@@ -79,6 +79,7 @@ export async function scanScript(
   const customRules = (await db.getAll('customRules')).filter((r) => r.enabled);
   let mapper: PositionMapper | null = null;
   let mapperUrl: string | undefined;
+  let hasOriginalSource = false;
 
   const maps = (await db.getAllFromIndex('maps', 'by-scriptHash', request.scriptHash)).filter(
     (map) => map.origin === request.origin,
@@ -123,6 +124,7 @@ export async function scanScript(
         continue;
       }
       if (!file.vendor) {
+        hasOriginalSource = true;
         intelParts.push(
           analyzeSourceFile(
             file.content,
@@ -168,7 +170,12 @@ export async function scanScript(
     analyzeSourceFile(
       bundle,
       { file: bundleFileName(request.url), kind: 'bundle', scriptUrl: request.url },
-      { vendor: false, isBundle: true, siteOrigin: request.origin },
+      {
+        vendor: false,
+        isBundle: true,
+        siteOrigin: request.origin,
+        bundleTaint: !hasOriginalSource,
+      },
     ),
   );
   for (const hit of [

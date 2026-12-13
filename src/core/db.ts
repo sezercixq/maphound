@@ -59,6 +59,8 @@ export interface SiteSettings {
   useCredentials: boolean;
   /** Opt-in Runtime Guard for live postMessage, DOM sink & WebSocket monitoring. Off by default. */
   runtimeGuard?: boolean;
+  /** Pasted bug bounty program scope, one entry per line (ScopeGuard). */
+  programScope?: string;
   /** Opt-in Local LLM bridge (strictly 127.0.0.1 / localhost). Off by default. */
   localLlm?: LocalLlmConfig;
 }

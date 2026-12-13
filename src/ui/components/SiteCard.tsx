@@ -1,4 +1,5 @@
 import { useSignal } from '@preact/signals';
+import { checkProgramScope } from '@/core/program-scope';
 import { effectiveScope, scopeBaseHost } from '@/core/scope';
 import { disableSiteFromUi, enableSiteFromUi, updateSiteSettingsFromUi } from '@/core/site-client';
 import { type MessageKey, t } from '../i18n';
@@ -151,6 +152,39 @@ export function SiteCard() {
               );
             }}
           />
+          <label class="block space-y-1 text-[11px] text-zinc-400">
+            <span class="flex items-center justify-between">
+              {t('scopeGuardLabel')}
+              {checkProgramScope(enabled.settings.programScope, current) !== 'unset' && (
+                <span
+                  data-testid="scope-verdict"
+                  class={
+                    checkProgramScope(enabled.settings.programScope, current) === 'in'
+                      ? 'font-semibold text-emerald-300'
+                      : 'font-semibold text-red-300'
+                  }
+                >
+                  {t(
+                    checkProgramScope(enabled.settings.programScope, current) === 'in'
+                      ? 'scopeGuardIn'
+                      : 'scopeGuardOut',
+                  )}
+                </span>
+              )}
+            </span>
+            <textarea
+              data-testid="scope-input"
+              rows={2}
+              value={enabled.settings.programScope ?? ''}
+              placeholder={'*.example.com\n!blog.example.com'}
+              onChange={(event) => {
+                void updateSiteSettingsFromUi(enabled.origin, {
+                  programScope: event.currentTarget.value,
+                }).then(refresh);
+              }}
+              class="w-full rounded border border-white/[0.08] bg-black/40 px-2 py-1 font-mono text-[10.5px] text-zinc-200 outline-none focus:border-emerald-500/40"
+            />
+          </label>
           {confirming.value ? (
             <div class="space-y-2 rounded-md border border-red-500/30 bg-red-500/5 p-2">
               <p class="text-[12px] text-red-200">{t('disableConfirm')}</p>

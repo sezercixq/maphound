@@ -3,6 +3,7 @@ import { auditOAuthSource } from '@/engine/audit/oauth-audit';
 import { detectSkimmerPatterns } from '@/engine/audit/supply-chain';
 import { detectWorkerAndWasmRefs } from '@/engine/audit/worker-wasm-audit';
 import { extractModuleSummary, MAX_MODULES_PER_SITE } from './architecture';
+import { extractAstTaintFlows } from './ast-taint';
 import { extractAuthzSurface } from './authz-surface';
 import { deobfuscateSource } from './deobfuscate';
 import {
@@ -73,7 +74,13 @@ const EMPTY_INTEL: ScriptIntel = {
 export function analyzeSourceFile(
   content: string,
   location: Omit<IntelLocation, 'line' | 'column'>,
-  options: { vendor?: boolean; isBundle?: boolean; siteOrigin?: string } = {},
+  options: {
+    vendor?: boolean;
+    isBundle?: boolean;
+    siteOrigin?: string;
+    /** Run taint analysis on a bundle; set when no original source was recovered. */
+    bundleTaint?: boolean;
+  } = {},
 ): ScriptIntel {
   if (options.vendor) return EMPTY_INTEL;
   const isBundle = options.isBundle ?? false;
@@ -91,12 +98,15 @@ export function analyzeSourceFile(
   const comments = isBundle ? [] : extractComments(effective, lexed, lines, location);
   const sinks = isBundle
     ? [
+        // The untruncated text: a cut bundle would not parse.
+        ...(options.bundleTaint ? (extractAstTaintFlows(content, location) ?? []) : []),
         ...detectSkimmerPatterns(effective, lines, location, options.siteOrigin),
         ...auditOAuthSource(effective, lines, location),
         ...detectWorkerAndWasmRefs(effective, lines, location),
       ]
     : [
-        ...extractTaintFlows(effective, lexed, lines, location),
+        ...(extractAstTaintFlows(effective, location) ??
+          extractTaintFlows(effective, lexed, lines, location)),
         ...extractSinks(effective, lexed, lines, location),
         ...extractAuthzSurface(effective, lexed, lines, location, endpoints),
         ...auditSourceCrypto(effective, lexed, lines, location),

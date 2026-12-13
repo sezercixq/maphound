@@ -32,7 +32,7 @@ const SANITIZER_EXPR =
   /\b(?:DOMPurify\s{0,2}\.\s{0,2}sanitize|sanitize(?:Html|Url)?|purify|escapeHtml|encodeURIComponent|encodeURI|parseInt|parseFloat|Number|Boolean|JSON\.stringify)\s{0,2}\(/i;
 
 const DECL_SIMPLE =
-  /^\s{0,16}(?:export\s{1,4})?(?:const|let|var)\s{1,4}([A-Za-z_$][\w$]{0,40})\s{0,4}=\s{0,4}(.+)$/;
+  /^\s{0,16}(?:export\s{1,4})?(?:const|let|var)\s{1,4}([A-Za-z_$][\w$]{0,40})\s{0,4}(?::[^=;]{1,120})?=\s{0,4}(.+)$/;
 const DECL_DESTRUCTURE =
   /^\s{0,16}(?:export\s{1,4})?(?:const|let|var)\s{1,4}\{([^}{]{1,160})\}\s{0,4}=\s{0,4}(.+)$/;
 const ASSIGN_SIMPLE = /^\s{0,16}([A-Za-z_$][\w$]{0,40})\s{0,4}=\s{0,4}(?!=)(.+)$/;
@@ -210,7 +210,7 @@ export function extractTaintFlows(
 
           hits.push({
             ruleId: sink.ruleId,
-            title: `Confirmed Source-to-Sink Flow: ${sink.label}`,
+            title: `Possible Source-to-Sink Flow: ${sink.label}`,
             category: 'taint-flow',
             level: 'high',
             snippet: lineAround(text, offset),

@@ -36,7 +36,7 @@ test('tracks source-to-sink taint flows, AuthZ/IDOR, weak crypto/JWT and exports
   // 1. Code Hints tab: Taint Flow (Source -> Sink trace), Unvalidated postMessage, AuthZ/IDOR, Weak Crypto.
   await panel.getByTestId('tab-hints').click();
   const sinkList = panel.getByTestId('sink-list');
-  await expect(sinkList).toContainText('Confirmed Source-to-Sink Flow', { timeout: 15_000 });
+  await expect(sinkList).toContainText('Possible Source-to-Sink Flow', { timeout: 15_000 });
   await expect(panel.getByTestId('sink-trace').first()).toContainText('L2 → L4');
   await expect(sinkList).toContainText('Unvalidated postMessage Handler');
   await expect(sinkList).toContainText('AuthZ / IDOR Candidate endpoint');

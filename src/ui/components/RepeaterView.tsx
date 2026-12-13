@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
+import { checkProgramScope } from '@/core/program-scope';
 import { sendRepeaterFromUi } from '@/core/site-client';
 import type { DiscoveryFilesRecord } from '@/engine/audit';
 import type { EndpointHit, InjectionParamCandidate, RouteHit } from '@/engine/intel';
@@ -13,6 +14,9 @@ import {
   type RepeaterResponse,
   type RepeaterSuggestion,
   type RepeaterSuggestionCategory,
+  runAuthzSweep,
+  type SweepResult,
+  selectSweepTargets,
   stripAuthHeaders,
   validateRepeaterUrl,
 } from '@/engine/verify';
@@ -55,6 +59,7 @@ export function RepeaterView({
   discovery,
   injectionCandidates = [],
   wordlistPaths = [],
+  programScope,
 }: {
   origin: string;
   endpoints: readonly EndpointHit[];
@@ -63,6 +68,7 @@ export function RepeaterView({
   discovery?: DiscoveryFilesRecord;
   injectionCandidates?: readonly InjectionParamCandidate[];
   wordlistPaths?: readonly string[];
+  programScope?: string;
 }) {
   const method = useSignal<string>('GET');
   const url = useSignal<string>(runtimeApi[0]?.path ?? endpoints[0]?.value ?? '/');
@@ -74,6 +80,7 @@ export function RepeaterView({
   const baseline = useSignal<RepeaterResponse | null>(null);
   const modified = useSignal<RepeaterResponse | null>(null);
   const bolaResult = useSignal<BolaAssessment | null>(null);
+  const sweep = useSignal<SweepResult[] | null>(null);
 
   // Smart Combobox state
   const comboOpen = useSignal<boolean>(false);
@@ -139,7 +146,31 @@ export function RepeaterView({
     activeIdx.value = 0;
   };
 
-  const urlCheck = validateRepeaterUrl(url.value, origin);
+  // ScopeGuard: nothing is sent when the site is outside the pasted program scope.
+  const outOfScope = checkProgramScope(programScope, origin) === 'out';
+  const urlCheck = outOfScope
+    ? ({ ok: false, reason: t('scopeGuardBlocked') } as const)
+    : validateRepeaterUrl(url.value, origin);
+  const sweepTargets = selectSweepTargets(allSuggestions);
+
+  const runSweep = async () => {
+    busy.value = true;
+    sweep.value = [];
+    try {
+      await runAuthzSweep({
+        origin,
+        paths: sweepTargets,
+        headers: parseHeaderLines(headersText.value),
+        secondToken: secondToken.value,
+        send: sendRepeaterFromUi,
+        onResult: (result) => {
+          sweep.value = [...(sweep.value ?? []), result];
+        },
+      });
+    } finally {
+      busy.value = false;
+    }
+  };
 
   const send = async (slot: 'baseline' | 'modified' | 'unauth' | 'second-session') => {
     if (!urlCheck.ok) return;
@@ -424,6 +455,34 @@ export function RepeaterView({
               {t('repeaterSendSecondSession')}
             </button>
           </div>
+          <button
+            type="button"
+            data-testid="repeater-sweep"
+            disabled={outOfScope || busy.value || sweepTargets.length === 0}
+            onClick={() => void runSweep()}
+            class="rounded border border-red-400/30 bg-red-500/10 px-2 py-1 text-[10px] font-medium text-red-200 hover:bg-red-500/20 disabled:opacity-40"
+          >
+            {t('repeaterSweep', sweepTargets.length)}
+          </button>
+          <p class="text-[9.5px] text-zinc-500">{t('repeaterSweepHint')}</p>
+          {sweep.value && (
+            <ul data-testid="repeater-sweep-results" class="space-y-0.5 font-mono text-[10px]">
+              {sweep.value
+                .filter((r) => r.assessment.verdict === 'potential-bola')
+                .map((r) => (
+                  <li key={`${r.assessment.mode}|${r.path}`} class="text-red-200">
+                    {r.path} ({r.assessment.mode}, HTTP {r.assessment.probeStatus})
+                  </li>
+                ))}
+              <li class="text-zinc-400">
+                {t(
+                  'repeaterSweepSummary',
+                  sweep.value.length,
+                  sweep.value.filter((r) => r.assessment.verdict === 'potential-bola').length,
+                )}
+              </li>
+            </ul>
+          )}
         </div>
 
         {bolaResult.value && (

@@ -5,6 +5,7 @@
       "**",
       "!.output",
       "!.wxt",
+      "!_local_research",
       "!node_modules",
       "!src/generated",
       "!test-results",

@@ -387,6 +387,7 @@ export function App() {
                 discovery={enabled.discovery}
                 injectionCandidates={model.injectionCandidates}
                 wordlistPaths={model.wordlist.paths}
+                programScope={enabled.settings.programScope}
               />
             </div>
           )}

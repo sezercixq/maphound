@@ -1081,5 +1081,26 @@
   },
   "exportWordlistBtn": {
     "message": "TARGET_WORDLIST.txt"
+  },
+  "scopeGuardLabel": {
+    "message": "Program scope (ScopeGuard)"
+  },
+  "scopeGuardIn": {
+    "message": "In scope"
+  },
+  "scopeGuardOut": {
+    "message": "OUT OF SCOPE"
+  },
+  "scopeGuardBlocked": {
+    "message": "This site is outside the program scope you pasted. Requests are blocked."
+  },
+  "repeaterSweep": {
+    "message": "Run access sweep on $1 GET endpoints"
+  },
+  "repeaterSweepHint": {
+    "message": "Sends each with your cookies, then without authentication (and with the second token if set). Use only on authorized targets."
+  },
+  "repeaterSweepSummary": {
+    "message": "$1 comparisons, $2 need review"
   }
 }

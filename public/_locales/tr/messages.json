@@ -1081,5 +1081,26 @@
   },
   "exportWordlistBtn": {
     "message": "TARGET_WORDLIST.txt"
+  },
+  "scopeGuardLabel": {
+    "message": "Program scope'u (ScopeGuard)"
+  },
+  "scopeGuardIn": {
+    "message": "Scope içi"
+  },
+  "scopeGuardOut": {
+    "message": "SCOPE DIŞI"
+  },
+  "scopeGuardBlocked": {
+    "message": "Bu site yapıştırdığın program scope'unun dışında. İstekler engellendi."
+  },
+  "repeaterSweep": {
+    "message": "$1 GET endpoint'inde yetki taraması başlat"
+  },
+  "repeaterSweepHint": {
+    "message": "Her birini çerezlerinle, sonra kimliksiz (ikinci token varsa onunla da) gönderir. Yalnızca izinli hedeflerde kullan."
+  },
+  "repeaterSweepSummary": {
+    "message": "$1 karşılaştırma, $2 tanesi incelenmeli"
   }
 }

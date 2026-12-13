@@ -3,6 +3,26 @@
 All notable changes to MapHound. The format follows [Keep a Changelog](https://keepachangelog.com/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-13
+
+### Added
+
+- **AST taint analysis (`src/engine/intel/ast-taint.ts`).** Parses JavaScript with `acorn`, so
+  source → sink flows are found in minified bundles that ship without source maps, followed
+  through local functions and `message` handlers, with lexical scoping. TypeScript/JSX sources
+  still use the line-based engine.
+- **Accuracy benchmark (`tests/unit/benchmark.test.ts`).** Vulnerable and safe cases, run as
+  source and as bundle.
+- **ScopeGuard.** Paste a bug bounty program scope per site; the panel shows in/out of scope and
+  the Mini Repeater refuses to send outside it.
+- **Access sweep.** Replays extracted GET endpoints with cookies, without authentication and with
+  a second test token, and lists the ones that need review.
+
+### Changed
+
+- Taint findings are titled **Possible** Source-to-Sink Flow instead of "Confirmed".
+- Removed stray temporary files; Biome ignores `_local_research/`.
+
 ## [1.2.0] - 2026-11-28
 
 ### Added

@@ -100,6 +100,7 @@ export async function updateSiteSettings(
     aggressiveMapProbing: patch.aggressiveMapProbing ?? site.settings.aggressiveMapProbing,
     useCredentials: patch.useCredentials ?? site.settings.useCredentials,
     runtimeGuard: patch.runtimeGuard ?? site.settings.runtimeGuard ?? false,
+    programScope: patch.programScope ?? site.settings.programScope ?? '',
     ...((patch.localLlm ?? site.settings.localLlm)
       ? { localLlm: patch.localLlm ?? site.settings.localLlm }
       : {}),

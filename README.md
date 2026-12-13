@@ -2,7 +2,7 @@
 
 <img src="docs/assets/logo.svg" width="84" alt="MapHound logo">
 
-# MapHound `v1.2.0`
+# MapHound `v1.3.0`
 
 **Local-first browser security workbench: static deobfuscation, source map recovery, interactive SVG Topology Map, Attack Graph correlation, Mini Repeater & BOLA matrix — 100% inside your browser.**
 
@@ -13,7 +13,7 @@
 ![55 detectors](https://img.shields.io/badge/detectors-55%2C%20ReDoS--proven-10b981)
 ![100% local](https://img.shields.io/badge/data-100%25%20local-18181b)
 
-<img src="docs/assets/maphound-preview.png" alt="MapHound v1.0.0 hero showcase — source map reconstruction, Attack Graph correlation, Mini Repeater, OpenAPI, SARIF, HAR and live Side Panel" width="100%">
+<img src="docs/assets/maphound-preview.png" alt="MapHound hero showcase — source map reconstruction, Attack Graph correlation, Mini Repeater, OpenAPI, SARIF, HAR and live Side Panel" width="100%">
 
 </div>
 
@@ -25,32 +25,34 @@ Modern web applications ship minified bundles, source maps, client-side APIs, We
 
 ### Attack Graph, Mini Repeater & Deep Security Audit
 
-<img src="docs/assets/maphound-intel-preview.png" alt="MapHound v1.0.0 Attack Graph, Live API/OpenAPI and Security Audit views" width="100%">
+<img src="docs/assets/maphound-intel-preview.png" alt="MapHound Attack Graph, Live API/OpenAPI and Security Audit views" width="100%">
 
 ### Full-Page Security Workbench & Interactive `REPORT.html`
 
-<img src="docs/assets/maphound-workbench-preview.png" alt="MapHound v1.0.0 Full-Page Security Workbench with Attack Graph, Mini Repeater, Playbooks and Multi-Page Workspace" width="100%">
+<img src="docs/assets/maphound-workbench-preview.png" alt="MapHound Full-Page Security Workbench with Attack Graph, Mini Repeater, Playbooks and Multi-Page Workspace" width="100%">
 
 ---
 
 ## Why MapHound?
 
-| Capability                                                                                           | MapHound v1.0.0 | Typical Secret Finders | Source Map Downloaders |
-| ---------------------------------------------------------------------------------------------------- | :-------------: | :--------------------: | :--------------------: |
-| Rebuilds original source trees (`src/` + `_vendor/`) from source maps                                |       ✅        |           ❌           |           ✅           |
-| **Attack Graph & Vulnerability Correlation** across secrets, taint, OAuth, CORS & cookies            |       ✅        |           ❌           |           ❌           |
-| **Scope-aware Source → Sink Taint Flow** & AuthZ/IDOR/Crypto/JWT auditing                            |       ✅        |           ❌           |           ❌           |
-| **Passive Runtime API/GraphQL & WebSocket Observer** + **Mini Request Repeater & Diff**              |       ✅        |           ❌           |           ❌           |
-| **Multi-Page Target Workspace (`*.domain.com`)**, **Playbooks** & **Bug Bounty Triage**              |       ✅        |           ❌           |           ❌           |
-| **Supply Chain (SRI, Offline Library Fingerprinter, Skimmer)** + **OAuth/SAML** + **SW/WASM**        |       ✅        |           ❌           |           ❌           |
-| **55 ReDoS-proven detectors** + **Custom Rules Studio** (in-browser ReDoS guard)                     |       ✅        |           ❌           |          n/a           |
-| **Zero-dependency `REPORT.html`**, **SARIF v2.1.0**, **OpenAPI 3.0.3**, **Nuclei YAML**, **HAR 1.2** |       ✅        |           ❌           |           ❌           |
-| Zip-Slip-safe export + **Zero static `host_permissions`** + 100% local (optional localhost Ollama)   |       ✅        |  usually `<all_urls>`  |         varies         |
+| Capability                                                                                           | MapHound | Typical Secret Finders | Source Map Downloaders |
+| ---------------------------------------------------------------------------------------------------- | :------: | :--------------------: | :--------------------: |
+| Rebuilds original source trees (`src/` + `_vendor/`) from source maps                                |    ✅    |           ❌           |           ✅           |
+| **Attack Graph & Vulnerability Correlation** across secrets, taint, OAuth, CORS & cookies            |    ✅    |           ❌           |           ❌           |
+| **Scope-aware Source → Sink Taint Flow** & AuthZ/IDOR/Crypto/JWT auditing                            |    ✅    |           ❌           |           ❌           |
+| **Passive Runtime API/GraphQL & WebSocket Observer** + **Mini Request Repeater & Diff**              |    ✅    |           ❌           |           ❌           |
+| **Multi-Page Target Workspace (`*.domain.com`)**, **Playbooks** & **Bug Bounty Triage**              |    ✅    |           ❌           |           ❌           |
+| **Supply Chain (SRI, Offline Library Fingerprinter, Skimmer)** + **OAuth/SAML** + **SW/WASM**        |    ✅    |           ❌           |           ❌           |
+| **55 ReDoS-proven detectors** + **Custom Rules Studio** (in-browser ReDoS guard)                     |    ✅    |           ❌           |          n/a           |
+| **Zero-dependency `REPORT.html`**, **SARIF v2.1.0**, **OpenAPI 3.0.3**, **Nuclei YAML**, **HAR 1.2** |    ✅    |           ❌           |           ❌           |
+| Zip-Slip-safe export + **Zero static `host_permissions`** + 100% local (optional localhost Ollama)   |    ✅    |  usually `<all_urls>`  |         varies         |
 
 ---
 
-## Core Capabilities (`v1.0.0`)
+## Core Capabilities
 
+- **AST Taint Analysis, also on minified bundles.** Possible source → sink flows are found even when a site ships no source maps (`src/engine/intel/ast-taint.ts`).
+- **ScopeGuard & Access Sweep.** Keep the Repeater inside a pasted program scope, and compare extracted GET endpoints with and without authentication.
 - **Attack Graph & Vulnerability Correlation (`src/engine/intel/attack-graph.ts`).** Automatically links findings across OAuth/OIDC, unvalidated `postMessage`, Web Storage tokens, CORS reflection, DOM XSS taint flows, missing `HttpOnly` cookies, exposed secrets, supply-chain issues, and WebSocket/SW surfaces into visual chains with composite risk scores (`0.0–10.0`) and 1-click HackerOne/Bugcrowd chain reports.
 - **Controlled In-Browser Mini Repeater & Response Diff (`src/engine/verify/repeater.ts`).** Replay observed APIs or extracted endpoints strictly within the enabled site's origin with custom methods, headers, or JSON bodies, and inspect side-by-side status, header, JSON-key, and line diffs.
 - **Security Playbooks & Full-Page Security Workbench (`workbench.html`).** Switch between **Bug Bounty Recon**, **CTF / Lab Solver**, and **Enterprise & Compliance** profiles, or launch the wide multi-column Command Center in a full browser tab.
@@ -90,9 +92,9 @@ Every exported ZIP archive (`maphound-<host>-<date>.zip`) contains rebuilt sourc
 
 ### Install from GitHub Releases (30 Seconds — No Store Required)
 
-[![Download maphound-1.2.0-chrome.zip](https://img.shields.io/badge/GitHub%20Releases-Download%20maphound--1.2.0--chrome.zip-10b981?style=for-the-badge&logo=github)](https://github.com/sezercixq/maphound/releases/latest)
+[![Download maphound-1.3.0-chrome.zip](https://img.shields.io/badge/GitHub%20Releases-Download%20maphound--1.3.0--chrome.zip-10b981?style=for-the-badge&logo=github)](https://github.com/sezercixq/maphound/releases/latest)
 
-1. **Download & Extract:** Grab `maphound-1.2.0-chrome.zip` from [GitHub Releases](https://github.com/sezercixq/maphound/releases/latest) and unzip it locally.
+1. **Download & Extract:** Grab `maphound-1.3.0-chrome.zip` from [GitHub Releases](https://github.com/sezercixq/maphound/releases/latest) and unzip it locally.
 2. **Load Unpacked in Chrome:** Open `chrome://extensions` → toggle **Developer mode** (top right) → click **Load unpacked** → select the extracted folder.
 3. **Start Auditing:** Pin **MapHound**, click the toolbar icon to open the Side Panel (or launch the full-page **Workbench**), and click **Enable** on an authorized target origin.
 
@@ -101,7 +103,7 @@ Every exported ZIP archive (`maphound-<host>-<date>.zip`) contains rebuilt sourc
 ```bash
 pnpm install
 pnpm build       # produces .output/chrome-mv3
-pnpm zip         # produces .output/maphound-1.2.0-chrome.zip
+pnpm zip         # produces .output/maphound-1.3.0-chrome.zip
 ```
 
 ### Verify Locally
